@@ -1998,26 +1998,28 @@ export default function ChatPage() {
   }, [location, navigate, sendQuestion]);
 
   return (
-    <div className="flex flex-col h-[calc(100dvh-6.25rem)] bg-white border border-slate-200 rounded-2xl shadow-sm overflow-hidden select-none">
+    <div className="flex flex-col h-[calc(100dvh-7.25rem)] bg-white border border-slate-200 rounded-2xl shadow-sm overflow-hidden select-none">
       {/* Chat Header */}
-      <div className={`relative overflow-hidden px-4 py-3 border-b border-slate-200 ${theme.heroClass} text-white flex items-center justify-between`}>
+      <div className={`relative overflow-hidden px-3.5 sm:px-4 py-2.5 sm:py-3 border-b border-slate-200 ${theme.heroClass} text-white flex flex-col lg:flex-row lg:items-center lg:justify-between gap-2`}>
         {fx3d && (
           <Suspense fallback={null}>
             <Scene3DBackdrop variant="hero" className="opacity-75" />
           </Suspense>
         )}
-        <div className="relative z-10 flex items-center gap-3 min-w-0">
-          <div className={`h-10 w-10 rounded-full p-[2px] ${theme.avatarClass} shadow-sm shrink-0 overflow-hidden`}>
+        <div className="relative z-10 flex items-center gap-2.5 sm:gap-3 min-w-0">
+          <div className={`h-9 w-9 sm:h-10 sm:w-10 rounded-full p-[2px] ${theme.avatarClass} shadow-sm shrink-0 overflow-hidden`}>
             <img
               src="/saurav-photo.jpg"
               alt={profile.name}
               className="w-full h-full rounded-full object-cover object-top bg-white"
             />
           </div>
-          <Suspense fallback={<div className="w-11 h-11 rounded-full bg-cyan-400/20 animate-pulse shrink-0" />}>
-            <AiOrb3D state={aiOrbState} size={46} />
-          </Suspense>
-          <div className="min-w-0">
+          <div className="hidden lg:block shrink-0">
+            <Suspense fallback={<div className="w-10 h-10 rounded-full bg-cyan-400/20 animate-pulse" />}>
+              <AiOrb3D state={aiOrbState} size={42} />
+            </Suspense>
+          </div>
+          <div className="min-w-0 flex-1">
             <div className="flex items-center gap-2">
               <span className="font-bold text-sm truncate">{profile.name} • {botName}</span>
               <span
@@ -2043,7 +2045,7 @@ export default function ChatPage() {
             </div>
           </div>
         </div>
-        <div className="relative z-10 flex items-center gap-1.5 sm:gap-2 flex-wrap justify-end">
+        <div className="relative z-10 flex items-center gap-1.5 sm:gap-2 flex-wrap justify-start lg:justify-end">
           {audioTtsSupported && (
             <>
               {/* Male / Female Voice Selector */}
@@ -2157,7 +2159,7 @@ export default function ChatPage() {
             <span className="hidden sm:inline">New Chat</span>
           </button>
 
-          <span className="text-[11px] px-2.5 py-1 rounded-full bg-white/10 border border-white/15 text-teal-200 font-semibold">
+          <span className="hidden lg:inline-flex text-[11px] px-2.5 py-1 rounded-full bg-white/10 border border-white/15 text-teal-200 font-semibold">
             Portfolio AI
           </span>
         </div>
@@ -2427,9 +2429,9 @@ export default function ChatPage() {
         </div>
       </div>
 
-      {/* Department Category Filter + Horizontally Scrollable Quick Prompt Chips */}
+      {/* Category Filter + Horizontally Scrollable Quick Prompt Chips */}
       <div className="bg-white border-t border-slate-100">
-        <div className="px-3 pt-2 pb-1 flex items-center gap-1.5 overflow-x-auto erp-thin-x-scrollbar">
+        <div className="px-3 pt-2 pb-1 flex items-center gap-1.5 overflow-x-auto no-scrollbar">
           <button
             type="button"
             onClick={() => setPromptCat("all")}
@@ -2472,7 +2474,7 @@ export default function ChatPage() {
           <div
             ref={promptScrollRef}
             onScroll={syncPromptOverflow}
-            className="flex-1 min-w-0 flex items-center gap-2 overflow-x-auto pb-1.5 erp-thin-x-scrollbar"
+            className="flex-1 min-w-0 flex items-center gap-2 overflow-x-auto pb-1.5 no-scrollbar"
           >
             {(promptCat === "all"
               ? visibleQuickPrompts
@@ -2632,7 +2634,8 @@ export default function ChatPage() {
           title="Click to switch speech recognition language (EN/Hinglish vs Hindi)"
           className="px-2.5 py-2.5 rounded-xl border border-slate-200 bg-slate-50 hover:bg-slate-100 text-xs font-bold text-slate-700 shrink-0 transition"
         >
-          {voiceLang === "hi-IN" ? "हिंदी (HI)" : "EN / Hinglish"}
+          <span className="sm:hidden">{voiceLang === "hi-IN" ? "HI" : "EN"}</span>
+          <span className="hidden sm:inline">{voiceLang === "hi-IN" ? "हिंदी (HI)" : "EN / Hinglish"}</span>
         </button>
 
         <input
@@ -2643,9 +2646,9 @@ export default function ChatPage() {
           placeholder={
             voiceAssistantActive
               ? listening
-                ? "Listening continuously... pause to send"
+                ? "Listening... pause to send"
                 : "Voice Assistant active..."
-              : "Type or tap mic to start hands-free Voice Assistant..."
+              : "Ask Saurav AI or tap Speak..."
           }
           className="flex-1 min-w-0 px-3.5 py-2.5 rounded-xl border border-slate-200 bg-slate-50 text-sm focus:outline-none focus:ring-2 focus:ring-blue-500 focus:bg-white transition-colors"
         />

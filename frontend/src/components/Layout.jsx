@@ -160,7 +160,7 @@ export default function Layout() {
       </header>
 
       {/* Main Content */}
-      <main className="relative z-10 flex-1 w-full">
+      <main className="relative flex-1 w-full">
         <div
           className={
             isChatRoute
@@ -172,12 +172,12 @@ export default function Layout() {
         </div>
       </main>
 
-      {/* Floating Saurav AI Button */}
+      {/* Floating Saurav AI Button (Desktop/Tablet only; mobile uses top navbar pill) */}
       {!isChatRoute && (
         <button
           type="button"
           onClick={() => navigate("/chat")}
-          className="fixed bottom-6 right-6 z-40 inline-flex items-center gap-2 px-4 py-3 rounded-full bg-[#FF9166] hover:bg-[#F27D52] text-[#181A1F] text-xs font-extrabold shadow-xl transition hover:scale-105 active:scale-95"
+          className="hidden md:inline-flex fixed bottom-6 right-6 z-30 items-center gap-2 px-4 py-3 rounded-full bg-[#FF9166] hover:bg-[#F27D52] text-[#181A1F] text-xs font-extrabold shadow-xl transition hover:scale-105 active:scale-95"
         >
           <Bot className="w-4 h-4" />
           <span>{profile.chatbot_name}</span>

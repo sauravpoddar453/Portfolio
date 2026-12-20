@@ -95,7 +95,7 @@ function ProjectVisualPreview({ project }) {
           </div>
         </div>
         <div className="text-[11px] text-slate-300 font-mono truncate">
-          &gt; Natural-language ERP querying with local LLMs
+          &gt; Query ERP data in natural language
         </div>
       </div>
     );
@@ -263,19 +263,20 @@ export default function PortfolioPage() {
   };
 
   return (
+    <>
     <div className="space-y-24 sm:space-y-28 pb-12 text-[#181A1F]">
       {/* 1. ALI ABDAAL INSPIRED EDITORIAL HERO */}
       <section className="relative pt-4 sm:pt-10 pb-4">
         <div className="grid grid-cols-1 md:grid-cols-12 gap-10 lg:gap-14 items-center">
           {/* Left: Sunny Yellow Speech-Bubble Portrait */}
           <div className="md:col-span-5 flex justify-center">
-            <div className="relative w-72 h-72 sm:w-80 sm:h-80 flex items-center justify-center">
-              {/* Outer Yellow Arc Accent (left side, just like reference) */}
+            <div className="relative w-64 h-64 sm:w-72 sm:h-72 lg:w-80 lg:h-80 flex items-center justify-center">
+              {/* Outer Yellow Arc Accent (left side, padded viewBox so it never clips) */}
               <svg
                 aria-hidden="true"
-                viewBox="0 0 340 340"
+                viewBox="-12 -12 364 364"
                 fill="none"
-                className="absolute inset-0 w-full h-full pointer-events-none"
+                className="absolute inset-0 w-full h-full pointer-events-none overflow-visible"
               >
                 <path
                   d="M 46 218 A 145 145 0 0 1 88 58"
@@ -289,15 +290,15 @@ export default function PortfolioPage() {
               {/* Sunny Yellow Speech Bubble Backdrop */}
               <svg
                 aria-hidden="true"
-                viewBox="0 0 300 300"
-                className="absolute inset-3 w-[calc(100%-1.5rem)] h-[calc(100%-1.5rem)] drop-shadow-sm"
+                viewBox="-12 -12 324 324"
+                className="absolute inset-3 w-[calc(100%-1.5rem)] h-[calc(100%-1.5rem)] drop-shadow-sm overflow-visible"
               >
                 <circle cx="150" cy="150" r="128" fill="#FFD25A" />
                 <polygon points="262,132 296,154 256,166" fill="#FFD25A" />
               </svg>
 
               {/* Circular Portrait */}
-              <div className="relative z-10 w-52 h-52 sm:w-60 sm:h-60 rounded-full overflow-hidden ring-4 ring-[#FCF8F5] shadow-md bg-white">
+              <div className="relative z-10 w-44 h-44 sm:w-52 sm:h-52 lg:w-60 lg:h-60 rounded-full overflow-hidden ring-4 ring-[#FCF8F5] shadow-md bg-white">
                 <img
                   src="/saurav-photo.jpg"
                   alt={profile.name}
@@ -309,33 +310,35 @@ export default function PortfolioPage() {
 
           {/* Right: "Hey Friends 👋" Editorial Headline & Intro */}
           <div className="md:col-span-7 space-y-6 text-center md:text-left">
-            <h1 className="font-editorial text-5xl sm:text-6xl font-extrabold tracking-tight text-[#181A1F] leading-tight inline-flex flex-wrap items-center justify-center md:justify-start gap-3">
+            <h1 className="font-editorial text-4xl sm:text-5xl lg:text-6xl font-extrabold tracking-tight text-[#181A1F] leading-tight inline-flex flex-wrap items-center justify-center md:justify-start gap-2.5 sm:gap-3">
               <span>Hey</span>
-              <span className="relative inline-block">
-                <span>Friends</span>
-                {/* Sky-Blue Double Hand-Drawn Underline */}
-                <svg
-                  aria-hidden="true"
-                  viewBox="0 0 220 22"
-                  fill="none"
-                  className="absolute -bottom-2 left-0 w-full h-5"
-                >
-                  <path
-                    d="M4 9 C 60 3, 150 3, 214 7"
-                    stroke="#4EC6E8"
-                    strokeWidth="4"
-                    strokeLinecap="round"
-                  />
-                  <path
-                    d="M16 17 C 72 11, 145 12, 204 14"
-                    stroke="#4EC6E8"
-                    strokeWidth="2.8"
-                    strokeLinecap="round"
-                  />
-                </svg>
-              </span>
-              <span className="inline-block animate-bounce [animation-duration:2.6s]" role="img" aria-label="wave">
-                👋
+              <span className="whitespace-nowrap inline-flex items-center gap-2 sm:gap-3">
+                <span className="relative inline-block">
+                  <span>Friends</span>
+                  {/* Sky-Blue Double Hand-Drawn Underline */}
+                  <svg
+                    aria-hidden="true"
+                    viewBox="0 0 220 22"
+                    fill="none"
+                    className="absolute -bottom-2 left-0 w-full h-5"
+                  >
+                    <path
+                      d="M4 9 C 60 3, 150 3, 214 7"
+                      stroke="#4EC6E8"
+                      strokeWidth="4"
+                      strokeLinecap="round"
+                    />
+                    <path
+                      d="M16 17 C 72 11, 145 12, 204 14"
+                      stroke="#4EC6E8"
+                      strokeWidth="2.8"
+                      strokeLinecap="round"
+                    />
+                  </svg>
+                </span>
+                <span className="inline-block animate-bounce [animation-duration:2.6s]" role="img" aria-label="wave">
+                  👋
+                </span>
               </span>
             </h1>
 
@@ -541,13 +544,14 @@ export default function PortfolioPage() {
                 </div>
 
                 <div className="flex flex-wrap items-center justify-between gap-2">
-                  <div className="flex items-center gap-3.5 text-xs font-bold">
+                  <div className="flex items-center gap-2.5 sm:gap-3 text-xs font-bold">
                     <button
                       type="button"
                       onClick={() => setActiveProjectModal(proj)}
-                      className="inline-flex items-center gap-1 text-[#181A1F] hover:text-[#E66C3E] transition"
+                      className="inline-flex items-center gap-1 text-[#181A1F] hover:text-[#E66C3E] transition whitespace-nowrap"
                     >
-                      Case Study
+                      <span className="md:hidden lg:inline">Case Study</span>
+                      <span className="hidden md:inline lg:hidden">Details</span>
                       <ArrowUpRight className="w-3.5 h-3.5" />
                     </button>
                     {proj.github_url && (
@@ -555,7 +559,7 @@ export default function PortfolioPage() {
                         href={proj.github_url}
                         target="_blank"
                         rel="noreferrer"
-                        className="inline-flex items-center gap-1 text-[#525866] hover:text-[#181A1F]"
+                        className="inline-flex items-center gap-1 text-[#525866] hover:text-[#181A1F] whitespace-nowrap"
                       >
                         <Github className="w-3.5 h-3.5" />
                         GitHub
@@ -566,7 +570,7 @@ export default function PortfolioPage() {
                         href={proj.live_url}
                         target="_blank"
                         rel="noreferrer"
-                        className="inline-flex items-center gap-1 text-[#0E7490] hover:underline"
+                        className="inline-flex items-center gap-1 text-[#0E7490] hover:underline whitespace-nowrap"
                       >
                         <ExternalLink className="w-3.5 h-3.5" />
                         Live
@@ -577,7 +581,7 @@ export default function PortfolioPage() {
                   <button
                     type="button"
                     onClick={() => askBot(`Explain the architecture and results of ${proj.title}`)}
-                    className="inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-full bg-[#FF9166]/20 hover:bg-[#FF9166]/35 text-[11px] font-bold text-[#181A1F] transition"
+                    className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full bg-[#FF9166]/20 hover:bg-[#FF9166]/35 text-[11px] font-bold text-[#181A1F] transition whitespace-nowrap shrink-0"
                   >
                     <Bot className="w-3.5 h-3.5" />
                     Ask AI
@@ -634,7 +638,9 @@ export default function PortfolioPage() {
               {tabSkillGroups.map((group) => (
                 <div
                   key={group.category}
-                  className="rounded-2xl bg-[#FCF8F5] border border-[#EAE1D8] p-4 space-y-3"
+                  className={`rounded-2xl bg-[#FCF8F5] border border-[#EAE1D8] p-4 space-y-3 ${
+                    tabSkillGroups.length === 1 ? "sm:col-span-2" : ""
+                  }`}
                 >
                   <div className="text-xs font-extrabold uppercase tracking-wider text-[#666D7A]">
                     {group.category}
@@ -643,7 +649,7 @@ export default function PortfolioPage() {
                     {group.items.map((item) => (
                       <span
                         key={item}
-                        className="px-2.5 py-1 rounded-full bg-white border border-[#EAE1D8] text-xs font-semibold text-[#181A1F]"
+                        className="px-3 py-1.5 rounded-xl bg-white border border-[#EAE1D8] text-xs font-semibold text-[#181A1F]"
                       >
                         {item}
                       </span>
@@ -918,15 +924,19 @@ export default function PortfolioPage() {
           </button>
         </div>
       </footer>
+    </div>
 
-      {/* Case Study Modal */}
+      {/* Case Study Modal (outside space-y container so fixed inset-0 covers full viewport) */}
       {activeProjectModal && (
         <div
-          className="fixed inset-0 z-50 bg-[#181A1F]/70 backdrop-blur-xs flex items-center justify-center p-4"
+          role="dialog"
+          aria-modal="true"
+          aria-label={`${activeProjectModal.title} case study`}
+          className="fixed inset-0 z-[60] bg-[#181A1F]/70 backdrop-blur-xs flex items-center justify-center p-3 sm:p-5"
           onClick={() => setActiveProjectModal(null)}
         >
           <div
-            className="bg-[#FCF8F5] border border-[#EAE1D8] rounded-3xl max-w-2xl w-full max-h-[90vh] overflow-y-auto p-6 sm:p-8 shadow-2xl space-y-5"
+            className="bg-[#FCF8F5] border border-[#EAE1D8] rounded-3xl max-w-2xl w-full max-h-[calc(100dvh-2rem)] overflow-y-auto p-5 sm:p-8 shadow-2xl space-y-5"
             onClick={(e) => e.stopPropagation()}
           >
             <div className="flex items-start justify-between gap-4">
@@ -1021,6 +1031,6 @@ export default function PortfolioPage() {
           </div>
         </div>
       )}
-    </div>
+    </>
   );
 }
