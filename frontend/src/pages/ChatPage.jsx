@@ -17,8 +17,6 @@ import {
   BarChart3,
   ChevronLeft,
   ChevronRight,
-  History,
-  MessageSquarePlus,
   MessageSquareText,
   Mic,
   MicOff,
@@ -26,53 +24,16 @@ import {
   Sparkles,
   Square,
   Table2,
-  Trash2,
   User,
   Volume2,
-  VolumeX,
-  X
+  VolumeX
 } from "lucide-react";
 import { api, isNativeApp } from "../api/client";
 import { useTheme } from "../context/ThemeContext";
 import { PORTFOLIO_FALLBACK } from "../data/portfolioFallback";
-import Tilt3DCard from "../components/3d/Tilt3DCard";
 
 const AiOrb3D = lazy(() => import("../components/3d/AiOrb3D"));
 const Scene3DBackdrop = lazy(() => import("../components/3d/Scene3DBackdrop"));
-
-const CHAT_SESSIONS_KEY = "saurav_ai_sessions_v1";
-const ACTIVE_SESSION_KEY = "saurav_ai_active_session_v1";
-const MAX_LOCAL_SESSIONS = 15;
-
-function sanitizeMessagesForStorage(msgs = []) {
-  return msgs.map((m) => ({
-    ...m,
-    animate: false,
-    data: Array.isArray(m.data) ? m.data.slice(0, 20) : []
-  }));
-}
-
-function loadStoredSessions() {
-  // Clear legacy persisted browser chats on shared office PCs
-  try {
-    localStorage.removeItem(CHAT_SESSIONS_KEY);
-    localStorage.removeItem(ACTIVE_SESSION_KEY);
-  } catch {
-    // ignore
-  }
-  return [];
-}
-
-function saveStoredSessions() {
-  // Disabled intentionally so shared browser PCs never retain prior users' ERP chat history
-}
-
-function deriveSessionTitle(msgs = []) {
-  const firstUser = msgs.find((m) => m.sender === "user" && m.text);
-  if (!firstUser) return "New Chat";
-  const txt = String(firstUser.text).trim();
-  return txt.length > 44 ? `${txt.slice(0, 44)}...` : txt;
-}
 
 const MALE_VOICE_HINTS = [
   "ravi",
@@ -496,33 +457,6 @@ const PROMPT_CATEGORIES = [
 
 const QUICK_PROMPTS = PROMPT_CATEGORIES.flatMap((c) => c.prompts.map((p) => p.text));
 
-const STARTER_CARDS = [
-  {
-    title: "Featured AI & Web Projects",
-    subtitle: "RAG Chatbot, YOLO (95%), Brain Tumor CNN (93.6%), BEU Portal",
-    prompt: "Show all of Saurav's featured projects",
-    accent: "from-blue-500/10 to-indigo-500/10 border-blue-200/80 text-blue-700"
-  },
-  {
-    title: "Brain Tumor 4-Class CNN",
-    subtitle: "5-layer CNN • 688K params • 93.6% test accuracy",
-    prompt: "Explain the Brain Tumor 4-Class CNN project (93.6% accuracy)",
-    accent: "from-teal-500/10 to-emerald-500/10 border-teal-200/80 text-teal-700"
-  },
-  {
-    title: "Technical Skills & AI Stack",
-    subtitle: "LangChain, Ollama, TensorFlow, PyTorch, React, FastAPI",
-    prompt: "List all technical skills of Saurav Poddar",
-    accent: "from-violet-500/10 to-purple-500/10 border-violet-200/80 text-violet-700"
-  },
-  {
-    title: "Experience & Contact Info",
-    subtitle: "NIELIT Patna, T&P Cell, Email, GitHub & LinkedIn",
-    prompt: "How can I contact Saurav Poddar?",
-    accent: "from-amber-500/10 to-orange-500/10 border-amber-200/80 text-amber-700"
-  }
-];
-
 function renderInlineBold(text, keyPrefix = "b") {
   const parts = String(text || "").split(/(\*\*[^*]+\*\*)/g);
   return parts.map((part, idx) => {
@@ -915,30 +849,7 @@ export default function ChatPage() {
   const botName = profile.chatbot_name;
   const consumedPromptRef = useRef("");
 
-  const makeWelcomeMessage = useCallback(
-    () => ({
-      id: `welcome-${Date.now()}`,
-      sender: "bot",
-      animate: false,
-      isWelcome: true,
-      text: `Hello! I'm **${botName}**, the AI Portfolio Assistant for **${profile.name}** (${profile.headline}). Ask anything about his AI/ML & Full-Stack projects, skills, experience, education, or contact details — English & Hinglish are supported in Chat and Voice.`
-    }),
-    [botName, profile.name, profile.headline]
-  );
-
-  const [sessions, setSessions] = useState(() => loadStoredSessions());
-  const [activeSessionId, setActiveSessionId] = useState(() => `s-${Date.now()}`);
-  const [showHistory, setShowHistory] = useState(false);
-
-  const [messages, setMessages] = useState(() => [
-    {
-      id: "welcome",
-      sender: "bot",
-      animate: false,
-      isWelcome: true,
-      text: `Hello! I'm **${PORTFOLIO_FALLBACK.profile.chatbot_name}**, the AI Portfolio Assistant for **${PORTFOLIO_FALLBACK.profile.name}** (${PORTFOLIO_FALLBACK.profile.headline}). Ask anything about his AI/ML & Full-Stack projects, skills, experience, education, or contact details — English & Hinglish are supported in Chat and Voice.`
-    }
-  ]);
+  const [messages, setMessages] = useState([]);
   const [input, setInput] = useState("");
   const [sending, setSending] = useState(false);
   const [voiceLang, setVoiceLang] = useState("en-IN");
@@ -1048,27 +959,6 @@ export default function ChatPage() {
     if (!el) return;
     el.scrollBy({ left: delta, behavior: "smooth" });
   }, []);
-
-  const visibleStarterCards = STARTER_CARDS;
-
-  // Keep sessions purely in-memory for this browser tab (never written to localStorage)
-  useEffect(() => {
-    const hasUserMsg = messages.some((m) => m.sender === "user");
-    if (!hasUserMsg) {
-      return;
-    }
-    const cleanMsgs = sanitizeMessagesForStorage(messages);
-    const updatedSession = {
-      id: activeSessionId,
-      title: deriveSessionTitle(cleanMsgs),
-      updatedAt: Date.now(),
-      messages: cleanMsgs
-    };
-    setSessions((prev) => {
-      const rest = prev.filter((s) => s.id !== activeSessionId);
-      return [updatedSession, ...rest].slice(0, MAX_LOCAL_SESSIONS);
-    });
-  }, [messages, activeSessionId]);
 
   useEffect(() => {
     if (!ttsSupported) return;
@@ -1485,9 +1375,7 @@ export default function ChatPage() {
 
       if (["clear chat", "new chat", "chat clear karo", "naya chat"].some((cmd) => ql === cmd)) {
         stopSpeaking();
-        setActiveSessionId(`s-${Date.now()}`);
-        setMessages([makeWelcomeMessage()]);
-        setShowHistory(false);
+        setMessages([]);
         if (fromVoice && voiceActiveRef.current) {
           resumeContinuousListening();
         }
@@ -1550,7 +1438,7 @@ export default function ChatPage() {
 
       return false;
     },
-    [stopVoiceAssistant, stopSpeaking, makeWelcomeMessage, resumeContinuousListening, navigate, autoSpeak, speakMessage]
+    [stopVoiceAssistant, stopSpeaking, resumeContinuousListening, navigate, autoSpeak, speakMessage]
   );
 
   const sendQuestion = useCallback(
@@ -2126,145 +2014,8 @@ export default function ChatPage() {
               </button>
             </>
           )}
-          <button
-            type="button"
-            onClick={() => setShowHistory((v) => !v)}
-            title="View recent chats saved on this device"
-            className={`inline-flex items-center gap-1 text-[11px] px-2.5 py-1 rounded-full border font-semibold transition ${
-              showHistory
-                ? "bg-teal-500/25 border-teal-400/50 text-teal-100"
-                : "bg-white/10 hover:bg-white/20 border-white/15 text-slate-200"
-            }`}
-          >
-            <History className="w-3 h-3" />
-            <span className="hidden sm:inline">History</span>
-            {sessions.length > 0 && (
-              <span className="px-1.5 py-0 rounded-full bg-white/20 text-[10px]">{sessions.length}</span>
-            )}
-          </button>
-
-          <button
-            type="button"
-            onClick={() => {
-              stopSpeaking();
-              const newId = `s-${Date.now()}`;
-              setActiveSessionId(newId);
-              setMessages([makeWelcomeMessage()]);
-              setShowHistory(false);
-            }}
-            title="Start a new chat thread"
-            className="inline-flex items-center gap-1 text-[11px] px-2.5 py-1 rounded-full bg-white/10 hover:bg-white/20 border border-white/15 text-slate-200 font-semibold transition"
-          >
-            <MessageSquarePlus className="w-3 h-3" />
-            <span className="hidden sm:inline">New Chat</span>
-          </button>
-
-          <span className="hidden lg:inline-flex text-[11px] px-2.5 py-1 rounded-full bg-white/10 border border-white/15 text-teal-200 font-semibold">
-            Portfolio AI
-          </span>
         </div>
       </div>
-
-      {/* Collapsible Active-Tab History Drawer (Private — Not Saved to localStorage) */}
-      {showHistory && (
-        <div className="border-b border-slate-200 bg-white px-4 py-3 space-y-2.5 shadow-xs">
-          <div className="flex items-center justify-between gap-2">
-            <div>
-              <div className="text-xs font-bold text-slate-800 flex items-center gap-1.5">
-                <History className="w-3.5 h-3.5 text-blue-600" />
-                Active Tab History (Private Session)
-              </div>
-              <div className="text-[10px] text-slate-400">
-                Not saved to browser storage — automatically clears when tab closes or reloads
-              </div>
-            </div>
-            <div className="flex items-center gap-2">
-              {sessions.length > 0 && (
-                <button
-                  type="button"
-                  onClick={() => {
-                    stopSpeaking();
-                    const newId = `s-${Date.now()}`;
-                    setSessions([]);
-                    setActiveSessionId(newId);
-                    setMessages([makeWelcomeMessage()]);
-                    setShowHistory(false);
-                  }}
-                  className="text-[11px] font-semibold text-rose-600 hover:text-rose-700 px-2 py-1 rounded-lg hover:bg-rose-50 transition"
-                >
-                  Clear All
-                </button>
-              )}
-              <button
-                type="button"
-                onClick={() => setShowHistory(false)}
-                className="p-1 rounded-lg text-slate-400 hover:text-slate-700 hover:bg-slate-100"
-                aria-label="Close history"
-              >
-                <X className="w-4 h-4" />
-              </button>
-            </div>
-          </div>
-
-          {sessions.length === 0 ? (
-            <div className="text-xs text-slate-400 py-2">No active chats in this tab yet. Ask a question to start.</div>
-          ) : (
-            <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-2 max-h-48 overflow-y-auto pr-1">
-              {sessions.map((sess) => {
-                const isActive = sess.id === activeSessionId;
-                const msgCount = (sess.messages || []).filter((m) => m.sender === "user").length;
-                return (
-                  <div
-                    key={sess.id}
-                    onClick={() => {
-                      stopSpeaking();
-                      setActiveSessionId(sess.id);
-                      setMessages(sanitizeMessagesForStorage(sess.messages));
-                      setShowHistory(false);
-                    }}
-                    className={`group flex items-center justify-between gap-2 px-3 py-2 rounded-xl border text-left cursor-pointer transition ${
-                      isActive
-                        ? "bg-blue-50 border-blue-300 text-blue-900"
-                        : "bg-slate-50 hover:bg-slate-100 border-slate-200 text-slate-700"
-                    }`}
-                  >
-                    <div className="min-w-0">
-                      <div className="text-xs font-semibold truncate">{sess.title}</div>
-                      <div className="text-[10px] text-slate-400">
-                        {msgCount} {msgCount === 1 ? "question" : "questions"} •{" "}
-                        {new Date(sess.updatedAt).toLocaleDateString()}
-                      </div>
-                    </div>
-                    <button
-                      type="button"
-                      onClick={(e) => {
-                        e.stopPropagation();
-                        const remaining = sessions.filter((s) => s.id !== sess.id);
-                        setSessions(remaining);
-                        if (sess.id === activeSessionId) {
-                          const fallback = remaining[0];
-                          if (fallback) {
-                            setActiveSessionId(fallback.id);
-                            setMessages(sanitizeMessagesForStorage(fallback.messages));
-                          } else {
-                            const newId = `s-${Date.now()}`;
-                            setActiveSessionId(newId);
-                            setMessages([makeWelcomeMessage()]);
-                          }
-                        }
-                      }}
-                      title="Delete session"
-                      className="p-1 rounded-lg text-slate-400 hover:text-rose-600 hover:bg-rose-50 shrink-0"
-                    >
-                      <Trash2 className="w-3.5 h-3.5" />
-                    </button>
-                  </div>
-                );
-              })}
-            </div>
-          )}
-        </div>
-      )}
 
       {/* Messages Feed + Ambient 3D WebGL Neural Backdrop */}
       <div className="relative flex-1 min-h-0 flex flex-col overflow-hidden erp-chat-feed bg-gradient-to-b from-slate-50/75 via-white to-indigo-50/35">
@@ -2348,52 +2099,6 @@ export default function ChatPage() {
                   <div className="whitespace-pre-wrap leading-relaxed text-sm">{msg.text}</div>
                 ) : (
                   <BotBubbleContent msg={msg} onProgress={scrollToBottom} />
-                )}
-
-                {/* Interactive 3D Neural Core Banner + Starter Cards inside first welcome */}
-                {msg.isWelcome && messages.length === 1 && fx3d && (
-                  <div className={`mt-3 rounded-2xl ${theme.heroClass} text-white px-4 py-3 flex items-center gap-3.5 shadow-md overflow-hidden relative`}>
-                    <div className="animate-3d-float shrink-0">
-                      <Suspense fallback={<div className="w-16 h-16 rounded-full bg-cyan-400/20 animate-pulse" />}>
-                        <AiOrb3D state={aiOrbState} size={66} />
-                      </Suspense>
-                    </div>
-                    <div className="min-w-0 space-y-0.5">
-                      <div className="text-[10px] font-extrabold uppercase tracking-wider text-cyan-200 flex items-center gap-1.5">
-                        <span className="w-2 h-2 rounded-full bg-emerald-400 animate-pulse" />
-                        3D AI Neural Engine Active
-                      </div>
-                      <div className="text-xs sm:text-sm font-bold text-white truncate">
-                        {botName} — {profile.name} Portfolio Ready
-                      </div>
-                      <div className="text-[11px] text-slate-200/90">
-                        Explore projects &amp; skills below or tap Speak for live 3D voice mode
-                      </div>
-                    </div>
-                  </div>
-                )}
-
-                {msg.isWelcome && messages.length === 1 && visibleStarterCards.length > 0 && (
-                  <div className="mt-3 pt-3 border-t border-slate-100 grid grid-cols-1 sm:grid-cols-2 gap-2.5">
-                    {visibleStarterCards.map((card) => (
-                      <Tilt3DCard
-                        key={card.title}
-                        maxTilt={7}
-                        scale={1.025}
-                        glowColor="rgba(99, 102, 241, 0.16)"
-                        className="rounded-xl h-full"
-                      >
-                        <button
-                          type="button"
-                          onClick={() => sendQuestion(card.prompt)}
-                          className={`w-full h-full text-left rounded-xl border bg-gradient-to-br p-3 hover:shadow-md transition-all duration-200 active:scale-[0.99] ${card.accent}`}
-                        >
-                          <div className="text-xs font-bold depth-layer-sm">{card.title}</div>
-                          <div className="text-[11px] opacity-80">{card.subtitle}</div>
-                        </button>
-                      </Tilt3DCard>
-                    ))}
-                  </div>
                 )}
               </div>
 
