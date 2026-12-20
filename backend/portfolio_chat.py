@@ -15,7 +15,7 @@ import httpx
 
 from backend.portfolio_data import PORTFOLIO_DATA
 
-load_dotenv(Path(__file__).resolve().parent.parent / ".env")
+load_dotenv(Path(__file__).resolve().parent.parent / ".env", override=True)
 
 HINGLISH_MARKERS = frozenset(
     {
@@ -64,6 +64,7 @@ class PortfolioChatEngine:
         custom_llm_fn: Callable[[str, str], str] | None = None,
         portfolio: dict[str, Any] | None = None,
     ) -> None:
+        load_dotenv(Path(__file__).resolve().parent.parent / ".env", override=True)
         self.portfolio = portfolio or PORTFOLIO_DATA
         self.llm_provider = (llm_provider or os.getenv("LLM_PROVIDER", "mock")).strip().lower()
         self.ollama_base_url = os.getenv("OLLAMA_BASE_URL", "http://localhost:11434").rstrip("/")
@@ -71,7 +72,7 @@ class PortfolioChatEngine:
         self.openai_api_key = os.getenv("OPENAI_API_KEY", "").strip()
         self.openai_model = os.getenv("OPENAI_MODEL", "gpt-4o-mini")
         self.gemini_api_key = os.getenv("GEMINI_API_KEY", "").strip()
-        self.gemini_model = os.getenv("GEMINI_MODEL", "gemini-2.0-flash")
+        self.gemini_model = os.getenv("GEMINI_MODEL", "gemini-3.5-flash-lite")
         self.allow_offline_fallback = os.getenv("ALLOW_OFFLINE_FALLBACK", "true").strip().lower() in {
             "1", "true", "yes", "on"
         }
@@ -150,12 +151,13 @@ class PortfolioChatEngine:
             )
         )
         system_prompt = (
-            f"You are {bot_name}, the personal AI Portfolio Assistant for {owner_name} "
+            f"You are {bot_name}, the friendly, intelligent AI Portfolio Assistant for {owner_name} "
             f"({self.portfolio['profile']['headline']}).\n"
             f"Rules:\n"
-            f"1. Answer ONLY using facts from the PORTFOLIO_JSON below. Never invent projects, employers, dates, or numbers.\n"
-            f"2. {lang_instruction}\n"
-            f"3. Keep responses concise, helpful, and tailored to recruiters or visitors.\n\n"
+            f"1. Respond naturally to greetings, small talk, and follow-up questions in a warm, conversational tone.\n"
+            f"2. Whenever answering anything about {owner_name}'s background, projects, skills, education, experience, or contact details, use ONLY verified facts from PORTFOLIO_JSON below — never invent projects, companies, dates, or metrics.\n"
+            f"3. {lang_instruction}\n"
+            f"4. Keep responses concise, clear, and helpful for recruiters and visitors.\n\n"
             f"PORTFOLIO_JSON:\n{json.dumps(self.portfolio, ensure_ascii=False)}"
         )
         history_lines = []
@@ -477,10 +479,24 @@ class PortfolioChatEngine:
                 f"**{prof['name']}** ({prof['location']}) is an **{prof['headline']}**. {prof['summary']}"
             ), [], []
 
-        # 12. Greetings
+        # 12. Wellbeing / How are you
+        if any(k in cleaned for k in ("how are you", "how r u", "kaise ho", "kya haal", "haal chaal")):
+            if lang == "hindi_devanagari":
+                return (
+                    f"मैं बिल्कुल बढ़िया हूँ, पूछने के लिए धन्यवाद! बताइए, आप {prof['name']} के प्रोजेक्ट्स, स्किल्स या अनुभव में से क्या जानना चाहेंगे?"
+                ), [], []
+            if lang == "hinglish":
+                return (
+                    f"Main bilkul badhiya hoon, poochhne ke liye shukriya! Batayein, aap {prof['name']} ke AI/ML projects, skills, ya experience ke baare mein kya jaanna chahenge?"
+                ), [], []
+            return (
+                f"I'm doing great, thanks for asking! How can I help you explore {prof['name']}'s projects, skills, or experience today?"
+            ), [], []
+
+        # 13. Greetings
         if any(
             k in cleaned
-            for k in ("hi", "hello", "hey", "namaste", "namaskar", "good morning", "good evening", "good afternoon", "kaise ho", "how are you")
+            for k in ("hi", "hello", "hey", "namaste", "namaskar", "good morning", "good evening", "good afternoon")
         ) or any(h in q for h in ("नमस्ते", "नमस्कार", "हेलो", "हाय")):
             if lang == "hindi_devanagari":
                 return (
