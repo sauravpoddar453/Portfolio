@@ -56,7 +56,7 @@ const CHART_COLORS = ["#2563eb", "#0d9488", "#f59e0b", "#7c3aed", "#ef4444", "#1
 function formatTimestamp(ts) {
   if (!ts) return "Not synced yet";
   const d = new Date(ts);
-  return Number.isNaN(dgetTime()) ? String(ts) : d.toLocaleString();
+  return Number.isNaN(d.getTime()) ? String(ts) : d.toLocaleString();
 }
 
 function formatDateWithMonth(isoDate) {
@@ -76,6 +76,10 @@ function formatINR(val, compact = false) {
     if (num >= 1000) return `₹${(num / 1000).toFixed(1)} K`;
   }
   return `₹${num.toLocaleString("en-IN", { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`;
+}
+
+function formatNum2(val) {
+  return Number(val || 0).toLocaleString("en-IN", { minimumFractionDigits: 2, maximumFractionDigits: 2 });
 }
 
 function isMoneyMetric(colName = "") {
@@ -579,17 +583,17 @@ export default function DashboardPage() {
                 <AnimatedCounter
                   value={primarySummary.sum}
                   formatter={(n) =>
-                    isMoneyMetric(primaryCol) ? formatINR(n, true) : Math.round(n).toLocaleString("en-IN")
+                    isMoneyMetric(primaryCol) ? formatINR(n, true) : formatNum2(n)
                   }
                 />
               ) : (
-                "0"
+                "0.00"
               )}
             </div>
             <div className="text-[11px] text-slate-600 mt-1 tabular-nums">
               {primarySummary
-                ? `Exact: ${isMoneyMetric(primaryCol) ? formatINR(primarySummary.sum) : primarySummary.sum.toLocaleString("en-IN")} • Avg ${
-                    isMoneyMetric(primaryCol) ? formatINR(primarySummary.avg) : primarySummary.avg.toLocaleString("en-IN")
+                ? `Exact: ${isMoneyMetric(primaryCol) ? formatINR(primarySummary.sum) : formatNum2(primarySummary.sum)} • Avg ${
+                    isMoneyMetric(primaryCol) ? formatINR(primarySummary.avg) : formatNum2(primarySummary.avg)
                   }`
                 : "Sync ERP dataset to compute metrics"}
             </div>
@@ -617,8 +621,8 @@ export default function DashboardPage() {
                 <AnimatedCounter
                   value={periodCmp ? periodCmp.latest_value : kpis?.total_records ?? 0}
                   formatter={(n) =>
-                    periodCmp && isMoneyMetric(primaryCol)
-                      ? formatINR(n, true)
+                    periodCmp
+                      ? (isMoneyMetric(primaryCol) ? formatINR(n, true) : formatNum2(n))
                       : Math.round(n).toLocaleString("en-IN")
                   }
                 />
@@ -711,7 +715,7 @@ export default function DashboardPage() {
               {extra.unique_parties !== undefined && <span>{extra.unique_parties} Parties</span>}
               {extra.unique_items !== undefined && <span>• {extra.unique_items} Items</span>}
               {extra.total_quantity !== undefined && (
-                <span>• {Number(extra.total_quantity).toLocaleString("en-IN")} Qty</span>
+                <span>• {formatNum2(extra.total_quantity)} Qty</span>
               )}
             </div>
           </Tilt3DCard>
@@ -767,8 +771,8 @@ export default function DashboardPage() {
             const metricLabel = trendMode === "value" ? primaryCol.replace(/_/g, " ") : "Transactions";
             const formatTrendNum = (val, compact = false) => {
               const num = Number(val || 0);
-              if (trendMode === "value" && isMoneyMetric(primaryCol)) {
-                return formatINR(num, compact);
+              if (trendMode === "value") {
+                return isMoneyMetric(primaryCol) ? formatINR(num, compact) : formatNum2(num);
               }
               return Math.round(num).toLocaleString("en-IN");
             };
@@ -1112,8 +1116,8 @@ export default function DashboardPage() {
                     }
                     colors={CHART_COLORS}
                     valueFormatter={(v) =>
-                      topEntities.length > 0 && isMoneyMetric(primaryCol)
-                        ? formatINR(v, true)
+                      topEntities.length > 0
+                        ? (isMoneyMetric(primaryCol) ? formatINR(v, true) : formatNum2(v))
                         : Math.round(Number(v || 0)).toLocaleString("en-IN")
                     }
                     metricLabel={topEntities.length > 0 ? primaryCol.replace(/_/g, " ") : "records"}
@@ -1160,7 +1164,7 @@ export default function DashboardPage() {
                         itemStyle={{ color: isDarkTheme ? "#cbd5e1" : "#0f172a" }}
                         labelFormatter={(label) => String(label)}
                         formatter={(val) => [
-                          isMoneyMetric(primaryCol) ? formatINR(val) : Number(val).toLocaleString("en-IN"),
+                          isMoneyMetric(primaryCol) ? formatINR(val) : formatNum2(val),
                           primaryCol
                         ]}
                       />
@@ -1422,10 +1426,10 @@ export default function DashboardPage() {
                     <div key={ns.column} className="bg-slate-50 rounded-xl p-3 border border-slate-100 hover:-translate-y-0.5 hover:shadow-sm transition-all">
                       <div className="text-[11px] font-semibold text-slate-500 truncate">{ns.column}</div>
                       <div className="text-base font-bold text-slate-900 mt-1 tabular-nums">
-                        {isMoneyMetric(ns.column) ? formatINR(ns.sum, true) : ns.sum.toLocaleString("en-IN")}
+                        {isMoneyMetric(ns.column) ? formatINR(ns.sum, true) : formatNum2(ns.sum)}
                       </div>
                       <div className="text-[11px] text-slate-500 tabular-nums">
-                        Avg: {isMoneyMetric(ns.column) ? formatINR(ns.avg) : ns.avg.toLocaleString("en-IN")}
+                        Avg: {isMoneyMetric(ns.column) ? formatINR(ns.avg) : formatNum2(ns.avg)}
                       </div>
                     </div>
                   ))}
@@ -1462,10 +1466,10 @@ export default function DashboardPage() {
                         {ns.column.replace(/_/g, " ")}
                       </div>
                       <div className="text-base sm:text-lg font-extrabold text-slate-900 tabular-nums mt-1 depth-layer-sm">
-                        {isMoneyMetric(ns.column) ? formatINR(ns.sum) : ns.sum.toLocaleString("en-IN")}
+                        {isMoneyMetric(ns.column) ? formatINR(ns.sum) : formatNum2(ns.sum)}
                       </div>
                       <div className="text-[11px] text-slate-600 tabular-nums mt-0.5">
-                        Avg: {isMoneyMetric(ns.column) ? formatINR(ns.avg) : ns.avg.toLocaleString("en-IN")}
+                        Avg: {isMoneyMetric(ns.column) ? formatINR(ns.avg) : formatNum2(ns.avg)}
                       </div>
                     </Tilt3DCard>
                   );

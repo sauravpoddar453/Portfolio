@@ -3,6 +3,7 @@
 logs/
 uploads/
 database/
+/Data/
 __pycache__/
 *.pyc
 venv/

@@ -1,8 +1,8 @@
 {
-  "name": "Alfa Cotec Industries — ERP Intelligence & AI",
-  "short_name": "Alfa Cotec",
-  "description": "Alfa Cotec Industries — Business Analytics & AI Assistant",
-  "start_url": "/dashboard",
+  "name": "Saurav Poddar — AI/ML & Full-Stack Portfolio",
+  "short_name": "Saurav AI",
+  "description": "Saurav Poddar Personal Portfolio & Interactive Multilingual Voice AI Assistant",
+  "start_url": "/",
   "scope": "/",
   "display": "standalone",
   "orientation": "any",

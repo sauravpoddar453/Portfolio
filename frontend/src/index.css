@@ -2,6 +2,23 @@
 @tailwind components;
 @tailwind utilities;
 
+@layer base {
+  body {
+    font-family: "Plus Jakarta Sans", -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+    background-color: #fcf8f5;
+    color: #181a1f;
+  }
+  code,
+  pre,
+  .font-mono {
+    font-family: "JetBrains Mono", ui-monospace, SFMono-Regular, Menlo, monospace;
+  }
+}
+
+.font-editorial {
+  font-family: "Fraunces", Georgia, Cambria, "Times New Roman", serif;
+}
+
 @layer utilities {
   .no-scrollbar::-webkit-scrollbar {
     display: none;
@@ -37,6 +54,13 @@ html[data-theme="royal-sunset"] .erp-chat-feed {
 }
 
 /* Vibrant luminous ambient backgrounds for Light themes */
+html[data-theme="ali-warm"] body {
+  background: #fcf8f5;
+  color: #181a1f;
+}
+html[data-theme="ali-warm"] .erp-chat-feed {
+  background: linear-gradient(180deg, #fcf8f5 0%, #fffaf6 55%, #f7f1eb 100%);
+}
 html[data-theme="aci-vibrant"] body {
   background: linear-gradient(135deg, #fff1f2 0%, #f8fafc 45%, #eef2ff 100%);
   background-attachment: fixed;

@@ -2215,7 +2215,11 @@ class ChatEngine:
         if not date_col:
             return None, None
         dt_sql = self._sql_date_expr(date_col, schema)
-        q_lower = user_query.lower()
+        q_lower = re.sub(
+            r"\b(month|date|day|line|item|trans|party|vendor|supplier|unit)-wise\b",
+            r"\1 wise",
+            user_query.lower(),
+        )
         is_compare = any(k in q_lower for k in ("vs", "versus", "compar", "comprision", "mukable", "difference", "diff")) or any(
             h in user_query for h in ("मुकाबले", "तुलना", "अंतर")
         )
@@ -2586,6 +2590,12 @@ class ChatEngine:
         cleaned = re.sub(r"\b(?:pridict|predik|predect)\b", "predict", cleaned, flags=re.IGNORECASE)
         cleaned = re.sub(r"\b(?:forcast|forcaste|forecost)\b", "forecast", cleaned, flags=re.IGNORECASE)
         cleaned = re.sub(r"\b(?:ssale|saale|salee|ssales|saless|salese|sles|sael|slas|salse)\b", "sale", cleaned, flags=re.IGNORECASE)
+        cleaned = re.sub(
+            r"\b(total|today(?:'s)?|yesterday(?:'s)?|month(?:ly)?|daily|annual|yearly|net|gross|highest|lowest|volume|party|customer|ki|ka|me|mein)\s+(?:cell|sell|sail)s?\b",
+            r"\1 sale",
+            cleaned,
+            flags=re.IGNORECASE,
+        )
         cleaned = re.sub(r"\b(?:invois|invoys|invoic|invoce|invocie)\b|\bin\s+voice\b", "invoice", cleaned, flags=re.IGNORECASE)
         cleaned = re.sub(r"\b(?:purches|parches|parchase|puchase|purchse|prchase|purchas|purcahse)\b", "purchase", cleaned, flags=re.IGNORECASE)
         cleaned = re.sub(r"\bxl\b", "excel", cleaned, flags=re.IGNORECASE)
@@ -2901,7 +2911,11 @@ class ChatEngine:
         if len(schemas) <= 1:
             return schemas[0]
 
-        q_lower = user_query.lower()
+        q_lower = re.sub(
+            r"\b(month|date|day|line|item|trans|party|vendor|supplier|unit)-wise\b",
+            r"\1 wise",
+            user_query.lower(),
+        )
         words = re.findall(r"[a-z0-9_\u0900-\u097F]+", q_lower)
         tokens = set(words)
         spoken_norm = self._normalize_spoken_code_text(user_query).lower()
@@ -3218,7 +3232,11 @@ class ChatEngine:
 
     def _fallback_sql(self, user_query: str, schemas: list[TableSchemaInfo]) -> str:
         """Offline heuristic SQL generator producing exact answers without dumping unasked full lists."""
-        q_lower = user_query.lower()
+        q_lower = re.sub(
+            r"\b(month|date|day|line|item|trans|party|vendor|supplier|unit)-wise\b",
+            r"\1 wise",
+            user_query.lower(),
+        )
 
         # 0. Multi-table / General Management quick checks ("Saare departments summary", "Total records across tables", "Last update")
         if schemas and any(
@@ -3370,7 +3388,11 @@ class ChatEngine:
 
         # Preserve simple pending/count query behavior when no amount/entity analytics are needed
         is_sales_tbl = ("sales" in target.department.lower() or "sales" in target.table_name.lower() or "invoicecode" in col_names)
-        metric_alias = "total_sale" if (is_sales_tbl and amt_col in {"amount", "grandtotalrupee", "subtotal", "total_amount"}) else "total_value"
+        metric_alias = (
+            "total_sale"
+            if (is_sales_tbl and amt_col in {"amount", "grandtotalrupee", "subtotal", "total_amount"})
+            else ("total_value" if amt_col else "line_items")
+        )
         amt_expr = f"ROUND(SUM(COALESCE({amt_col}, 0)), 2)" if amt_col else "COUNT(*)"
 
         # 0b. Specific entity or date-filtered record attribute/row lookup (e.g. "mrn code 101 me item type ky hai", "May details", "April records")
@@ -3516,7 +3538,7 @@ class ChatEngine:
             if dyn_early:
                 return dyn_early
 
-        if amt_col or entity_clauses or item_type_col or type_col or (date_col and self._is_prediction_query(q_lower, user_query)):
+        if amt_col or qty_col or entity_clauses or item_type_col or type_col or (date_col and self._is_prediction_query(q_lower, user_query)):
             if date_col and self._is_prediction_query(q_lower, user_query):
                 wants_qty = bool(qty_col and any(k in q_lower for k in ("qty", "quantity", "volume", "valume")) and not amt_col)
                 pred_col = qty_col if wants_qty else (amt_col or qty_col)
@@ -3578,10 +3600,17 @@ class ChatEngine:
                         )
                         else ""
                     )
+                    wants_cmp_qty = bool(qty_col and (not amt_col or any(k in q_lower for k in ("qty", "quantity", "volume", "valume"))))
+                    qty_cmp_sel = f"ROUND(SUM(COALESCE({qty_col}, 0)), 2) AS total_quantity" if wants_cmp_qty else ""
+                    if amt_col:
+                        qty_pfx = f"{qty_cmp_sel}, " if qty_cmp_sel else ""
+                        metric_sel = f"{qty_pfx}{amt_expr} AS {metric_alias}"
+                    else:
+                        metric_sel = qty_cmp_sel or "COUNT(*) AS txns"
                     return (
                         f"SELECT STRFTIME({dt_expr}, '%B %Y') AS month_name, "
                         f"STRFTIME({dt_expr}, '%Y-%m') AS month, "
-                        f"COUNT(*) AS line_items, {amt_expr} AS {metric_alias} "
+                        f"COUNT(*) AS line_items, {metric_sel} "
                         f"FROM {q_tbl}{where_sql + (' AND ' if where_sql else ' WHERE ') + f'{date_col} IS NOT NULL'} GROUP BY 1, 2 ORDER BY month DESC{cmp_lim};"
                     )
                 explicit_cmp_years = sorted({int(y) for y in re.findall(r"\b(20\d{2})\b", q_lower)})
@@ -3663,9 +3692,12 @@ class ChatEngine:
                 if any(k in q_lower for k in ("unique", "average", "avg", "how many", "kitne", "count", "कितने")):
                     cnt_alias = "unique_invoices" if doc_col == "invoicecode" else f"unique_{doc_col}s"
                     avg_alias = "avg_invoice_value" if doc_col == "invoicecode" else "avg_doc_value"
+                    wants_qty = bool(qty_col and any(k in q_lower for k in ("qty", "quantity", "received", "volume", "valume")))
+                    doc_qty_cte = f", SUM(COALESCE({qty_col}, 0)) AS doc_qty" if wants_qty else ""
+                    doc_qty_sel = ", ROUND(SUM(doc_qty), 2) AS total_quantity" if wants_qty else ""
                     return (
-                        f"WITH doc AS (SELECT {doc_col}, SUM(COALESCE({amt_col}, 0)) AS doc_amt FROM {q_tbl}{where_sql} GROUP BY {doc_col}) "
-                        f"SELECT COUNT(*) AS {cnt_alias}, ROUND(SUM(doc_amt), 2) AS {metric_alias}, "
+                        f"WITH doc AS (SELECT {doc_col}, SUM(COALESCE({amt_col}, 0)) AS doc_amt{doc_qty_cte} FROM {q_tbl}{where_sql} GROUP BY {doc_col}) "
+                        f"SELECT COUNT(*) AS {cnt_alias}{doc_qty_sel}, ROUND(SUM(doc_amt), 2) AS {metric_alias}, "
                         f"ROUND(AVG(doc_amt), 2) AS {avg_alias} FROM doc;"
                     )
                 if re.search(r"\b(?:IN[-/.][A-Za-z0-9./-]+|MRN[A-Za-z0-9./-]+)\b", user_query, flags=re.IGNORECASE):
@@ -3762,7 +3794,11 @@ class ChatEngine:
                 if tokens & {"how", "many", "unique", "count", "kitne"} and not ("top" in q_lower or "wise" in q_lower):
                     return f"SELECT COUNT(DISTINCT {item_col}) AS unique_items FROM {q_tbl}{where_sql};"
                 wants_qty = bool(qty_col and any(k in q_lower for k in ("qty", "quantity", "volume", "valume")))
-                order_col = "total_quantity" if (wants_qty and ("volume" in q_lower or "valume" in q_lower or "qty" in q_lower)) else metric_alias
+                order_col = (
+                    "total_quantity"
+                    if (wants_qty and not any(k in q_lower for k in ("by value", "by amount", "by sale", "by purchase")))
+                    else metric_alias
+                )
                 lim = explicit_n or (1 if (is_single_extreme or ordinal_offset > 0) else 5)
                 off_sql = f" OFFSET {ordinal_offset}" if ordinal_offset > 0 else ""
                 qty_sel = f"ROUND(SUM(COALESCE({qty_col}, 0)), 2) AS total_quantity, " if wants_qty else ""
@@ -3795,7 +3831,11 @@ class ChatEngine:
                     )
                 wants_qty = bool(qty_col and any(k in q_lower for k in ("qty", "quantity", "volume", "valume")))
                 qty_sel = f"ROUND(SUM(COALESCE({qty_col}, 0)), 2) AS total_quantity, " if wants_qty else ""
-                order_col = "total_quantity" if (wants_qty and ("volume" in q_lower or "valume" in q_lower or "qty" in q_lower)) else metric_alias
+                order_col = (
+                    "total_quantity"
+                    if (wants_qty and not any(k in q_lower for k in ("by value", "by amount", "by sale", "by purchase")))
+                    else metric_alias
+                )
                 lim = explicit_n or (1 if (is_single_extreme or ordinal_offset > 0) else 10)
                 off_sql = f" OFFSET {ordinal_offset}" if ordinal_offset > 0 else ""
                 return (
@@ -3924,7 +3964,7 @@ class ChatEngine:
                     return dyn_grp_sql
 
             # 14. Single-row summary for specific date / month / yesterday / today / entity filter / total sale / purchase / qty
-            if amt_col and (
+            if (amt_col or qty_col) and (
                 where_sql
                 or any(k in q_lower for k in ("sale", "sales", "bikri", "revenue", "turnover", "purchase", "value", "qty", "quantity", "amount", "total", "jw", "sl", "rcm"))
                 or any(h in user_query for h in ("बिक्री", "सेल"))
@@ -3948,13 +3988,17 @@ class ChatEngine:
                         f"ELSE STRFTIME(MIN({dt_expr}), '%b %Y') || ' to ' || STRFTIME(MAX({dt_expr}), '%b %Y') END AS month_name, "
                         f"COUNT(*) AS line_items, "
                     )
-                wants_qty = bool(qty_col and any(k in q_lower for k in ("qty", "quantity", "volume", "valume")))
-                qty_sum = f"ROUND(SUM(COALESCE({qty_col}, 0)), 2) AS total_quantity, " if wants_qty else ""
-                return (
-                    f"SELECT {date_label}{qty_sum}"
-                    f"ROUND(SUM(COALESCE({amt_col}, 0)), 2) AS {metric_alias}{gst_select} "
-                    f"FROM {q_tbl}{where_sql}{having_sql};"
-                )
+                wants_qty = bool(qty_col and (not amt_col or any(k in q_lower for k in ("qty", "quantity", "volume", "valume"))))
+                qty_sum = f"ROUND(SUM(COALESCE({qty_col}, 0)), 2) AS total_quantity" if wants_qty else ""
+                if amt_col:
+                    qty_prefix = f"{qty_sum}, " if qty_sum else ""
+                    return (
+                        f"SELECT {date_label}{qty_prefix}"
+                        f"ROUND(SUM(COALESCE({amt_col}, 0)), 2) AS {metric_alias}{gst_select} "
+                        f"FROM {q_tbl}{where_sql}{having_sql};"
+                    )
+                cnt_prefix = "" if "line_items" in date_label else "COUNT(*) AS line_items, "
+                return f"SELECT {date_label}{cnt_prefix}{qty_sum} FROM {q_tbl}{where_sql}{having_sql};"
 
             # 15. Explicit raw sample rows ONLY if requested
             if any(k in q_lower for k in ("sample", "raw data", "preview", "show rows", "show table")):
@@ -4047,7 +4091,7 @@ class ChatEngine:
         if isinstance(val, bool):
             return str(val)
         kl = key.lower()
-        count_hints = ("count", "cnt", "items", "invoices", "mrns", "docs", "days", "crdays", "qty", "quantity", "billqty", "qtyreceived", "stock", "reorder", "records", "rows", "year", "yr", "week", "wk", "months", "weeks", "analyzed")
+        count_hints = ("count", "cnt", "unique", "items", "invoices", "mrns", "docs", "days", "crdays", "qty", "quantity", "billqty", "qtyreceived", "stock", "reorder", "records", "rows", "year", "yr", "week", "wk", "months", "weeks", "analyzed")
         money_hints = ("sale", "amount", "subtotal", "grand_total", "tax", "gst", "cgst", "sgst", "igst", "value", "avg", "revenue", "price", "cost", "rate", "total", "predict", "forecast", "estimated", "slope")
 
         def _fmt_in(num: float) -> str:
@@ -4120,6 +4164,56 @@ class ChatEngine:
             if vals:
                 return col, vals
         return None
+
+    @staticmethod
+    def _extract_two_row_comparison(
+        rows: list[dict[str, Any]],
+        user_query: str,
+    ) -> dict[str, Any] | None:
+        """Extract comparison labels, metric key, delta, and percentage for 2-row period/entity comparisons."""
+        if len(rows) != 2:
+            return None
+        r0, r1 = rows[0], rows[1]
+        vk = next(
+            (k for k in ("total_sale", "total_value", "total_amount", "total_quantity") if k in r0 and isinstance(r0.get(k), (int, float))),
+            None,
+        )
+        if not vk:
+            return None
+        ql = (user_query or "").lower()
+        has_period_col = any(k in r0 for k in ("period", "month_name", "week_start", "year_period"))
+        has_cmp_cue = any(
+            k in ql
+            for k in ("vs", "versus", "compar", "comprision", "difference", "diff", "mukable", "profit", "loss")
+        ) or any(h in (user_query or "") for h in ("मुकाबले", "तुलना", "अंतर"))
+        if not (has_period_col or has_cmp_cue):
+            return None
+
+        def _row_label(r: dict[str, Any], fallback: str) -> str:
+            for k in ("period", "month_name", "week_start", "year_period", "month"):
+                if r.get(k) not in (None, ""):
+                    return str(r[k]).replace(" 00:00:00", "")
+            for k, v in r.items():
+                if not k.startswith("_") and not isinstance(v, (int, float)) and v not in (None, ""):
+                    return str(v).replace(" 00:00:00", "")
+            return fallback
+
+        p0 = _row_label(r0, "Period 1")
+        p1 = _row_label(r1, "Period 2")
+        v0 = float(r0.get(vk) or 0)
+        v1 = float(r1.get(vk) or 0)
+        diff = round(v0 - v1, 2)
+        pct_val = round((diff / v1) * 100, 1) if v1 > 0 else None
+        return {
+            "vk": vk,
+            "is_qty": vk == "total_quantity",
+            "p0": p0,
+            "p1": p1,
+            "v0": v0,
+            "v1": v1,
+            "diff": diff,
+            "pct": pct_val,
+        }
 
     def _fallback_answer(
         self,
@@ -4252,7 +4346,15 @@ class ChatEngine:
                 None,
             )
             if entity_key and val_key:
+                if row.get("total_quantity") is not None and any(
+                    k in ql for k in ("qty", "quantity", "volume", "valume", "received", "ordered", "dispatched")
+                ):
+                    qty_str = self._format_metric_value("total_quantity", row["total_quantity"])
+                    return f"**{row[entity_key]}** — Qty: **{qty_str}** | **{self._format_metric_value(val_key, row[val_key])}**"
                 return f"**{row[entity_key]}** — **{self._format_metric_value(val_key, row[val_key])}**"
+            if entity_key and row.get("total_quantity") is not None:
+                qty_str = self._format_metric_value("total_quantity", row["total_quantity"])
+                return f"**{row[entity_key]}** — Qty: **{qty_str}**"
 
             if val_key:
                 period = (
@@ -4264,11 +4366,16 @@ class ChatEngine:
                     or row.get("week_start")
                 )
                 val_str = self._format_metric_value(val_key, row[val_key])
-                if not period and "total_records" in row:
-                    parts: list[str] = [f"Records: **{self._format_metric_value('total_records', row['total_records'])}**"]
-                    for dk in ("unique_mrns", "unique_invoices", "unique_docs"):
+                doc_cnt_keys = ("unique_mrns", "unique_mrncodes", "unique_invoices", "unique_docs", "unique_challannos")
+                has_summary_counts = "total_records" in row or any(row.get(dk) is not None for dk in doc_cnt_keys)
+                if not period and has_summary_counts:
+                    parts: list[str] = []
+                    if row.get("total_records") is not None:
+                        parts.append(f"Records: **{self._format_metric_value('total_records', row['total_records'])}**")
+                    for dk in doc_cnt_keys:
                         if row.get(dk) is not None:
-                            parts.append(f"{dk.replace('_', ' ').title()}: **{self._format_metric_value(dk, row[dk])}**")
+                            lbl = "Unique MRNs" if dk in {"unique_mrns", "unique_mrncodes"} else dk.replace("_", " ").title()
+                            parts.append(f"{lbl}: **{self._format_metric_value(dk, row[dk])}**")
                     if row.get("unique_parties") is not None:
                         parts.append(f"Parties: **{self._format_metric_value('unique_parties', row['unique_parties'])}**")
                     if row.get("total_quantity") is not None:
@@ -4300,16 +4407,24 @@ class ChatEngine:
                 for k, v in row.items()
             )
 
-        if len(rows) == 2 and "period" in rows[0] and ("total_sale" in rows[0] or "total_value" in rows[0]):
-            r0, r1 = rows[0], rows[1]
-            vk = "total_sale" if "total_sale" in r0 else "total_value"
-            p0 = str(r0["period"]).replace(" 00:00:00", "")
-            p1 = str(r1["period"]).replace(" 00:00:00", "")
-            v0 = float(r0.get(vk) or 0)
-            v1 = float(r1.get(vk) or 0)
-            diff = round(v0 - v1, 2)
-            pct = f" ({round((diff / v1) * 100, 1):+.1f}%)" if v1 > 0 else ""
-            return f"**{p0}**: **{self._format_metric_value(vk, v0)}** vs **{p1}**: **{self._format_metric_value(vk, v1)}**{pct}"
+        cmp_info = self._extract_two_row_comparison(rows, user_query)
+        if cmp_info:
+            vk = cmp_info["vk"]
+            v0_str = self._format_metric_value(vk, cmp_info["v0"])
+            v1_str = self._format_metric_value(vk, cmp_info["v1"])
+            diff = cmp_info["diff"]
+            pct_val = cmp_info["pct"]
+            abs_str = self._format_metric_value(vk, abs(diff))
+            pct_txt = f" ({pct_val:+.1f}%)" if pct_val is not None else ""
+            if diff > 0:
+                status_lbl = "Increase" if cmp_info["is_qty"] else "Profit / Gain"
+                diff_txt = f" | **{status_lbl}**: **+{abs_str}**{pct_txt}"
+            elif diff < 0:
+                status_lbl = "Drop" if cmp_info["is_qty"] else "Loss / Drop"
+                diff_txt = f" | **{status_lbl}**: **-{abs_str}**{pct_txt}"
+            else:
+                diff_txt = " | **No Change**: **0** (0.0%)"
+            return f"**{cmp_info['p0']}**: **{v0_str}** vs **{cmp_info['p1']}**: **{v1_str}**{diff_txt}"
 
         cols = list(rows[0].keys())
         label_col = next(
@@ -4424,6 +4539,10 @@ class ChatEngine:
                 None,
             )
             if entity_key and val_key:
+                if row.get("total_quantity") is not None and any(
+                    k in ql for k in ("qty", "quantity", "volume", "valume", "received", "ordered", "dispatched")
+                ):
+                    return f"{row[entity_key]}, quantity {self._format_metric_value('total_quantity', row['total_quantity'])}, {self._format_metric_value(val_key, row[val_key])}"
                 return f"{row[entity_key]}, {self._format_metric_value(val_key, row[val_key])}"
 
             if val_key:
@@ -4450,14 +4569,22 @@ class ChatEngine:
             non_empty = [(k, v) for k, v in row.items() if v not in (None, "") and not k.startswith("_")]
             return ", ".join(self._format_metric_value(k, v) for k, v in non_empty[:2])
 
-        if len(rows) == 2 and "period" in rows[0] and ("total_sale" in rows[0] or "total_value" in rows[0]):
-            r0, r1 = rows[0], rows[1]
-            vk = "total_sale" if "total_sale" in r0 else "total_value"
-            v0 = float(r0.get(vk) or 0)
-            v1 = float(r1.get(vk) or 0)
-            diff = round(v0 - v1, 2)
-            pct = f", {round((diff / v1) * 100, 1):+.1f}%" if v1 > 0 else ""
-            return f"{self._format_metric_value(vk, v0)} vs {self._format_metric_value(vk, v1)}{pct}"
+        cmp_info = self._extract_two_row_comparison(rows, user_query)
+        if cmp_info:
+            vk = cmp_info["vk"]
+            v0_str = self._format_metric_value(vk, cmp_info["v0"])
+            v1_str = self._format_metric_value(vk, cmp_info["v1"])
+            diff = cmp_info["diff"]
+            pct_val = cmp_info["pct"]
+            abs_str = self._format_metric_value(vk, abs(diff))
+            pct_txt = f", {pct_val:+.1f}%" if pct_val is not None else ""
+            if diff > 0:
+                lbl = "increase" if cmp_info["is_qty"] else "profit gain"
+                return f"{cmp_info['p0']} {v0_str} vs {cmp_info['p1']} {v1_str}, {lbl} {abs_str}{pct_txt}"
+            if diff < 0:
+                lbl = "drop" if cmp_info["is_qty"] else "loss drop"
+                return f"{cmp_info['p0']} {v0_str} vs {cmp_info['p1']} {v1_str}, {lbl} {abs_str}{pct_txt}"
+            return f"{cmp_info['p0']} {v0_str} vs {cmp_info['p1']} {v1_str}, no change"
 
         cols = list(rows[0].keys())
         label_col = next(
@@ -4869,7 +4996,7 @@ class ChatEngine:
                     or any(
                         k in q_lower
                         for k in (
-                            "month wise", "monthwise", "this month", "this week",
+                            "month wise", "month-wise", "monthwise", "this month", "this week",
                             "all months", "which month", "kis month", "kaunse month",
                             "kab se kab tak", "date range",
                         )
@@ -5150,8 +5277,19 @@ class ChatEngine:
             return "sort_order_check"
 
         # 5. Demonstrative month check on displayed table ("yah kaun se month ka record hai")
+        has_demo_ref = bool(
+            re.search(r"\b(?:ye|yeh|yah|that|these|those|iska|isme)\b", norm)
+            or re.search(r"\bthis\b(?!\s+(?:month|months|mahine|mahina|manth)\b)", norm)
+        )
+        asks_data_metric = bool(
+            re.search(
+                r"\b(?:total|sum|sale|sales|purchase|amount|value|qty|quantity|gst|tax|cgst|sgst|igst|top|highest|lowest|max|min|average|avg|summary|predict|forecast|bikri|kharch|kitna|kitni|kitne|vendor|supplier|customer|party|item)\b",
+                norm,
+            )
+        )
         if (
-            re.search(r"\b(?:ye|yeh|yah|this|that|these|those|is|iska|isme)\b", norm)
+            has_demo_ref
+            and not asks_data_metric
             and re.search(r"\b(?:kaun|kons|kis|which|what)\b", norm)
             and re.search(r"\b(?:month|months|mahine|mahina|manth)\b", norm)
             and not re.search(r"\b(?:kaun\s*kaun|available|uploaded|kitne|how\s+many|all\s+months|yahan\s+par|aapke\s+pass)\b", norm)
@@ -6051,7 +6189,7 @@ class ChatEngine:
         # e.g., "second wale party ki saari invoices", "2nd item ka GST", "first customer ka sale", "us party ke bills"
         rank_idx: int | None = None
         ordinal_checks = (
-            (0, ("first ", "1st ", "pehla ", "pehli ", "pehle ", "top 1", "पहला", "पहली", "पहले")),
+            (0, ("first ", "1st ", "pehla ", "pehli ", "pehle ", "top 1 ", "पहला", "पहली", "पहले")),
             (1, ("second ", "2nd ", "dusra ", "dusri ", "dusre ", "doosre ", "दूसरा", "दूसरी", "दूसरे")),
             (2, ("third ", "3rd ", "teesra ", "teesri ", "teesre ", "तीसरा", "तीसरी", "तीसरे")),
             (3, ("fourth ", "4th ", "chautha ", "chauthe ", "चौथा", "चौथे")),
@@ -6245,7 +6383,11 @@ class ChatEngine:
         """Clarify when 'today' shows the latest uploaded date or when a yearless date spans multi-year data."""
         if not schemas:
             return answer
-        q_lower = user_query.lower()
+        q_lower = re.sub(
+            r"\b(month|date|day|line|item|trans|party|vendor|supplier|unit)-wise\b",
+            r"\1 wise",
+            user_query.lower(),
+        )
         tokens = set(re.findall(r"[a-z0-9\u0900-\u097F]+", q_lower))
         asks_today = bool(tokens & {"today", "aaj", "आज"}) and not any(
             k in q_lower for k in ("vs", "compar", "comprision", "mukable", "yesterday", "kal")

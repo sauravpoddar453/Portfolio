@@ -15,7 +15,6 @@ import {
   ArrowDownRight,
   ArrowUpRight,
   BarChart3,
-  Brain,
   ChevronLeft,
   ChevronRight,
   History,
@@ -27,8 +26,6 @@ import {
   Sparkles,
   Square,
   Table2,
-  ThumbsDown,
-  ThumbsUp,
   Trash2,
   User,
   Volume2,
@@ -36,19 +33,16 @@ import {
   X
 } from "lucide-react";
 import { api, isNativeApp } from "../api/client";
-import { getBranchMeta } from "../constants/branches";
-import { analyzeDatasetCapabilities } from "../constants/datasetCapabilities";
-import { useAuth } from "../context/AuthContext";
 import { useTheme } from "../context/ThemeContext";
+import { PORTFOLIO_FALLBACK } from "../data/portfolioFallback";
 import Tilt3DCard from "../components/3d/Tilt3DCard";
 
 const AiOrb3D = lazy(() => import("../components/3d/AiOrb3D"));
 const Scene3DBackdrop = lazy(() => import("../components/3d/Scene3DBackdrop"));
 
-const CHAT_SESSIONS_KEY = "erp_chatbot_sessions_v1";
-const ACTIVE_SESSION_KEY = "erp_chatbot_active_session_v1";
+const CHAT_SESSIONS_KEY = "saurav_ai_sessions_v1";
+const ACTIVE_SESSION_KEY = "saurav_ai_active_session_v1";
 const MAX_LOCAL_SESSIONS = 15;
-const SESSION_TTL_MS = 7 * 24 * 60 * 60 * 1000;
 
 function sanitizeMessagesForStorage(msgs = []) {
   return msgs.map((m) => ({
@@ -444,106 +438,58 @@ function splitSpeechChunks(text) {
 
 const PROMPT_CATEGORIES = [
   {
-    id: "sales",
-    label: "Sales & Dispatch",
+    id: "about",
+    label: "About Saurav",
     prompts: [
-      { text: "What is today's total sale", requires: ["hasDate"] },
-      { text: "Predict next month sale", requires: ["hasDate"] },
-      { text: "Forecast tomorrow's sale", requires: ["hasDate"] },
-      { text: "Highest invoice on 2026-10-09", requires: ["hasDate"] },
-      { text: "Sale on 15 Oct", requires: ["hasDate"] },
-      { text: "Show total sales for October", requires: ["hasDate"] },
-      { text: "What is the total sale this month?", requires: ["hasDate"] },
-      { text: "Top 10 customers by order value", requires: ["hasParty"] },
-      { text: "How much is today's sale compared to yesterday?", requires: ["hasDate"] },
-      { text: "Show today's pending dispatch orders", requires: ["hasDispatch"] },
-      { text: "Which sales orders have not been dispatched yet?", requires: ["hasDispatch", "hasPendingStatus"] },
-      { text: "Customer-wise pending payment or order status", requires: ["hasPaymentStatus", "hasPendingStatus"] },
-      { text: "How many orders were dispatched today?", requires: ["hasDispatch"] },
-      { text: "Which day had the highest sale this month?", requires: ["hasDate"] },
-      { text: "Lowest sale day", requires: ["hasDate"] },
-      { text: "Daily sales trend", requires: ["hasDate"] },
-      { text: "Party wise Sales", requires: ["hasParty"] },
-      { text: "Top 5 highest volume party Sale", requires: ["hasParty"] },
-      { text: "Total GST tax breakdown (CGST, SGST, IGST)", requires: ["hasGst"] },
-      { text: "JW SALE", requires: ["hasInvType"] },
-      { text: "SL SALE", requires: ["hasInvType"] },
-      { text: "RCM SALE", requires: ["hasInvType"] },
-      { text: "LineWise Sale (Department Location in itemmst)", requires: ["hasLinewise"] },
-      { text: "What is today's total sale amount?", requires: ["hasDate"] },
-      { text: "Which was the highest invoice on 09-10-2026?", requires: ["hasDate"] },
-      { text: "What is the total sale and GST?", requires: ["hasGst"] }
+      { text: "Who are you and what is your name?" },
+      { text: "Introduce Saurav Poddar in brief" },
+      { text: "Saurav ke baare mein Hinglish mein batao" },
+      { text: "Where is Saurav based and is he open to roles?" }
     ]
   },
   {
-    id: "store",
-    label: "Store & Inventory",
+    id: "ai_projects",
+    label: "AI & ML Projects",
     prompts: [
-      { text: "Show today's total stock summary", requires: ["hasStock"] },
-      { text: "Which items are low stock or out of stock?", requires: ["hasStock"] },
-      { text: "Which are the top 10 items by stock value?", requires: ["hasStock"] },
-      { text: "How much material was received in store today?", requires: ["hasStock"] },
-      { text: "List dead stock or old items", requires: ["hasStock"] },
-      { text: "What is the total stock value?", requires: ["hasStock"] }
+      { text: "Show all of Saurav's featured projects" },
+      { text: "Tell me about the ERP Chatbot using Local LLMs" },
+      { text: "Explain the YOLO Defect Detection System (95% accuracy)" },
+      { text: "Explain the Brain Tumor 4-Class CNN project (93.6% accuracy)" }
     ]
   },
   {
-    id: "purchase",
-    label: "Purchase & Vendor",
+    id: "fullstack",
+    label: "Full-Stack & Web",
     prompts: [
-      { text: "Show month-wise purchase summary", requires: ["hasDate"] },
-      { text: "Predict next month purchase", requires: ["hasDate"] },
-      { text: "Show total purchase for April", requires: ["hasDate"] },
-      { text: "Which vendor has the highest purchase this month?", requires: ["hasParty", "hasDate"] },
-      { text: "Top 5 suppliers by purchase amount", requires: ["hasParty"] },
-      { text: "What is today's total purchase value?", requires: ["hasDate"] },
-      { text: "Show trans type wise summary", requires: ["hasTransType"] },
-      { text: "Top 5 items by purchase value", requires: ["hasItem"] },
-      { text: "How many Purchase Orders (PO) are pending today?", requires: ["hasPo", "hasPendingStatus"] },
-      { text: "Which POs have an overdue delivery date?", requires: ["hasPo", "hasDeliveryDue"] },
-      { text: "Show orders with pending GRN", requires: ["hasGrn"] },
-      { text: "How many new POs were created this week?", requires: ["hasPo", "hasDate"] }
+      { text: "Tell me about the BEU Results Portal (spcreative.in)" },
+      { text: "What did Saurav build at NIELIT Patna?" },
+      { text: "What backend and database technologies does he use?" }
     ]
   },
   {
-    id: "production",
-    label: "Production & Quality",
+    id: "skills",
+    label: "Skills & Stack",
     prompts: [
-      { text: "Show today's production and rejection summary", requires: ["hasProduction"] },
-      { text: "Which part or machine has the highest rejection?", requires: ["hasProduction"] },
-      { text: "Compare shift-wise production output", requires: ["hasProduction"] },
-      { text: "How many pieces were OK and rejected today?", requires: ["hasProduction"] }
+      { text: "List all technical skills of Saurav Poddar" },
+      { text: "What Generative AI & RAG tools does Saurav know?" },
+      { text: "What ML & Computer Vision frameworks has he worked with?" }
     ]
   },
   {
-    id: "general",
-    label: "General & Chat",
+    id: "edu_exp",
+    label: "Experience & Edu",
     prompts: [
-      { text: "Give a quick summary across all departments" },
-      { text: "How many total records are in all active tables?" },
-      { text: "When was the data last updated?" },
-      { text: "Hi, Good morning!" },
-      { text: "Let's start" },
-      { text: "How are you?" },
-      { text: "What reports can you generate?" }
+      { text: "Share Saurav's work experience and T&P leadership" },
+      { text: "What is Saurav's B.Tech college and CGPA?" },
+      { text: "Tell me about his LeetCode DSA & Cisco CCNA achievements" }
     ]
   },
   {
-    id: "office_life",
-    label: "Office & Life",
+    id: "contact",
+    label: "Contact & Links",
     prompts: [
-      { text: "Hello! How are you and how can you help today?" },
-      { text: "Good morning! How can we make today productive?" },
-      { text: "Who are you and what can you do?" },
-      { text: "Hello! Where should I start my work today?" },
-      { text: "Give me a short motivational thought for today" },
-      { text: "Share 3 tips to boost office focus and productivity" },
-      { text: "Share a quick tip to manage work stress" },
-      { text: "Feeling tired at work — what should I do?" },
-      { text: "Smart tips for faster Excel and daily reports" },
-      { text: "Share tips for strong communication with the team" },
-      { text: "What is a good daily routine for time management?" },
-      { text: "Share a short positive line for today's meeting" }
+      { text: "How can I contact Saurav Poddar?" },
+      { text: "Share Saurav's GitHub, LinkedIn and LeetCode links" }
     ]
   }
 ];
@@ -552,91 +498,27 @@ const QUICK_PROMPTS = PROMPT_CATEGORIES.flatMap((c) => c.prompts.map((p) => p.te
 
 const STARTER_CARDS = [
   {
-    bucket: "sales",
-    requires: ["hasDate"],
-    title: "Today's Total Sale",
-    subtitle: "Latest billing & line items",
-    prompt: "What is today's total sale",
+    title: "Featured AI & Web Projects",
+    subtitle: "RAG Chatbot, YOLO (95%), Brain Tumor CNN (93.6%), BEU Portal",
+    prompt: "Show all of Saurav's featured projects",
     accent: "from-blue-500/10 to-indigo-500/10 border-blue-200/80 text-blue-700"
   },
   {
-    bucket: "sales",
-    requires: ["hasDate"],
-    title: "Today vs Yesterday",
-    subtitle: "Day-over-day comparison",
-    prompt: "How much is today's sale compared to yesterday?",
+    title: "Brain Tumor 4-Class CNN",
+    subtitle: "5-layer CNN • 688K params • 93.6% test accuracy",
+    prompt: "Explain the Brain Tumor 4-Class CNN project (93.6% accuracy)",
     accent: "from-teal-500/10 to-emerald-500/10 border-teal-200/80 text-teal-700"
   },
   {
-    bucket: "sales",
-    requires: ["hasParty"],
-    title: "Top 5 Parties",
-    subtitle: "Highest sales volume",
-    prompt: "Top 5 highest volume party Sale",
+    title: "Technical Skills & AI Stack",
+    subtitle: "LangChain, Ollama, TensorFlow, PyTorch, React, FastAPI",
+    prompt: "List all technical skills of Saurav Poddar",
     accent: "from-violet-500/10 to-purple-500/10 border-violet-200/80 text-violet-700"
   },
   {
-    bucket: "sales",
-    requires: ["hasGst"],
-    title: "GST Tax Summary",
-    subtitle: "CGST, SGST & IGST totals",
-    prompt: "Total GST tax breakdown (CGST, SGST, IGST)",
-    accent: "from-amber-500/10 to-orange-500/10 border-amber-200/80 text-amber-700"
-  },
-  {
-    bucket: "purchase",
-    requires: ["hasPo", "hasPendingStatus"],
-    title: "Pending POs",
-    subtitle: "Open purchase orders",
-    prompt: "How many Purchase Orders (PO) are pending today?",
-    accent: "from-blue-500/10 to-indigo-500/10 border-blue-200/80 text-blue-700"
-  },
-  {
-    bucket: "purchase",
-    requires: ["hasDate"],
-    title: "Monthly Purchase",
-    subtitle: "Month-wise purchase summary",
-    prompt: "Show month-wise purchase summary",
-    accent: "from-blue-500/10 to-indigo-500/10 border-blue-200/80 text-blue-700"
-  },
-  {
-    bucket: "purchase",
-    requires: ["hasParty"],
-    title: "Top Suppliers",
-    subtitle: "Highest purchase value",
-    prompt: "Top 5 suppliers by purchase amount",
-    accent: "from-teal-500/10 to-emerald-500/10 border-teal-200/80 text-teal-700"
-  },
-  {
-    bucket: "purchase",
-    requires: ["hasTransType"],
-    title: "Trans Type Breakdown",
-    subtitle: "Purchase & job-work mix",
-    prompt: "Show trans type wise summary",
-    accent: "from-violet-500/10 to-purple-500/10 border-violet-200/80 text-violet-700"
-  },
-  {
-    bucket: "purchase",
-    requires: ["hasDate"],
-    title: "April Purchase Total",
-    subtitle: "Search directly by month name",
-    prompt: "Show total purchase for April",
-    accent: "from-amber-500/10 to-orange-500/10 border-amber-200/80 text-amber-700"
-  },
-  {
-    bucket: "store",
-    requires: ["hasStock"],
-    title: "Stock Summary",
-    subtitle: "Current warehouse inventory",
-    prompt: "Show today's total stock summary",
-    accent: "from-violet-500/10 to-purple-500/10 border-violet-200/80 text-violet-700"
-  },
-  {
-    bucket: "store",
-    requires: ["hasStock"],
-    title: "Low Stock Alert",
-    subtitle: "Items needing reorder",
-    prompt: "Which items are low stock or out of stock?",
+    title: "Experience & Contact Info",
+    subtitle: "NIELIT Patna, T&P Cell, Email, GitHub & LinkedIn",
+    prompt: "How can I contact Saurav Poddar?",
     accent: "from-amber-500/10 to-orange-500/10 border-amber-200/80 text-amber-700"
   }
 ];
@@ -684,34 +566,58 @@ function isMoneyColumn(colName = "") {
 function formatCellValue(val, colName = "", emptyPlaceholder = "-") {
   if (val === null || val === undefined || val === "") return emptyPlaceholder;
   if (typeof val === "number") {
-    const formatted = Number.isInteger(val)
-      ? val.toLocaleString("en-IN")
-      : val.toLocaleString("en-IN", { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+    const cl = colName.toLowerCase();
+    const isCountOrId =
+      ["count", "cnt", "unique", "items", "invoices", "mrns", "docs", "days", "crdays", "records", "rows", "year", "yr", "week", "wk", "inv_no", "months", "weeks", "analyzed"].some(
+        (k) => cl.includes(k)
+      ) &&
+      !cl.includes("amount") &&
+      !cl.includes("sale") &&
+      !cl.includes("value") &&
+      !cl.includes("rate") &&
+      !cl.includes("qty") &&
+      !cl.includes("quantity");
+    const formatted =
+      isCountOrId && Number.isInteger(val)
+        ? val.toLocaleString("en-IN")
+        : val.toLocaleString("en-IN", { minimumFractionDigits: 2, maximumFractionDigits: 2 });
     return isMoneyColumn(colName) ? `₹${formatted}` : formatted;
   }
   return String(val).replace(" 00:00:00", "");
 }
 
 function ComparisonCards({ rows }) {
-  if (!rows || rows.length !== 2 || !("period" in rows[0]) || !("total_sale" in rows[0])) {
-    return null;
-  }
+  if (!rows || rows.length !== 2) return null;
+  const r0 = rows[0];
+  const hasPeriod = ["period", "month_name", "week_start", "year_period"].some((k) => k in r0);
+  const metricCol = ["total_sale", "total_value", "total_amount", "total_quantity"].find(
+    (k) => k in r0 && typeof r0[k] === "number"
+  );
+  if (!hasPeriod || !metricCol) return null;
+
   const [cur, prev] = rows;
-  const v0 = Number(cur.total_sale || 0);
-  const v1 = Number(prev.total_sale || 0);
+  const getLabel = (r) =>
+    String(r.period ?? r.month_name ?? r.week_start ?? r.year_period ?? r.month ?? "").replace(" 00:00:00", "");
+  const isMoney = metricCol !== "total_quantity";
+  const fmtVal = (n) =>
+    `${isMoney ? "₹" : ""}${Number(n || 0).toLocaleString("en-IN", { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`;
+
+  const v0 = Number(cur[metricCol] || 0);
+  const v1 = Number(prev[metricCol] || 0);
   const diff = v0 - v1;
   const pct = v1 > 0 ? ((diff / v1) * 100).toFixed(1) : null;
   const isUp = diff >= 0;
+  const statusLabel = diff === 0 ? "No Change" : isUp ? (isMoney ? "Profit / Gain" : "Increase") : (isMoney ? "Loss / Drop" : "Drop");
 
   return (
     <div className="pt-2 space-y-2">
       <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
         <div className="rounded-xl border erp-kpi-tile p-3">
           <div className="text-[11px] font-semibold text-slate-500 truncate">
-            {String(cur.period).replace(" 00:00:00", "")}
+            {getLabel(cur)}
           </div>
           <div className="text-lg font-bold text-slate-900 tabular-nums mt-0.5">
-            ₹{v0.toLocaleString("en-IN", { minimumFractionDigits: 2, maximumFractionDigits: 2 })}
+            {fmtVal(v0)}
           </div>
           {"line_items" in cur && (
             <div className="text-[11px] text-slate-500 mt-0.5">{cur.line_items} line items</div>
@@ -719,10 +625,10 @@ function ComparisonCards({ rows }) {
         </div>
         <div className="rounded-xl border erp-kpi-tile p-3">
           <div className="text-[11px] font-semibold text-slate-500 truncate">
-            {String(prev.period).replace(" 00:00:00", "")}
+            {getLabel(prev)}
           </div>
           <div className="text-lg font-bold text-slate-800 tabular-nums mt-0.5">
-            ₹{v1.toLocaleString("en-IN", { minimumFractionDigits: 2, maximumFractionDigits: 2 })}
+            {fmtVal(v1)}
           </div>
           {"line_items" in prev && (
             <div className="text-[11px] text-slate-500 mt-0.5">{prev.line_items} line items</div>
@@ -737,7 +643,7 @@ function ComparisonCards({ rows }) {
       >
         {isUp ? <ArrowUpRight className="w-3.5 h-3.5" /> : <ArrowDownRight className="w-3.5 h-3.5" />}
         <span>
-          {isUp ? "+" : "-"}₹{Math.abs(diff).toLocaleString("en-IN", { minimumFractionDigits: 2, maximumFractionDigits: 2 })}
+          {statusLabel}: {isUp ? "+" : "-"}{fmtVal(Math.abs(diff))}
           {pct !== null ? ` (${isUp ? "+" : ""}${pct}%)` : ""}
         </span>
       </div>
@@ -929,7 +835,7 @@ function BotBubbleContent({ msg, onProgress }) {
                 <div className="px-3 py-1.5 bg-slate-50 border-b border-slate-200 flex items-center justify-between text-[11px] font-semibold text-slate-600">
                   <span className="inline-flex items-center gap-1.5">
                     <Table2 className="w-3.5 h-3.5 text-blue-600" />
-                    Report Breakdown
+                    Portfolio Details
                   </span>
                   <span className="text-slate-400">
                     {rows.length > 50 ? `Top 50 of ${rows.length} rows` : `${rows.length} rows`}
@@ -1002,23 +908,22 @@ function BotBubbleContent({ msg, onProgress }) {
 }
 
 export default function ChatPage() {
-  const { user, activeBranch } = useAuth();
   const { theme, fx3d } = useTheme();
   const location = useLocation();
   const navigate = useNavigate();
-  const branchMeta = getBranchMeta(activeBranch);
+  const profile = PORTFOLIO_FALLBACK.profile;
+  const botName = profile.chatbot_name;
   const consumedPromptRef = useRef("");
-  const lastBranchRef = useRef(activeBranch);
 
   const makeWelcomeMessage = useCallback(
-    (branchLabel = branchMeta.name) => ({
+    () => ({
       id: `welcome-${Date.now()}`,
       sender: "bot",
       animate: false,
       isWelcome: true,
-      text: `Hello${user?.full_name || user?.employee_id || user?.username ? ` ${user?.full_name || user?.employee_id || user?.username}` : ""}! You are chatting with **${branchLabel}**. Ask anything about its live ERP & sales data — English & Hinglish are supported in Chat and Voice.`
+      text: `Hello! I'm **${botName}**, the AI Portfolio Assistant for **${profile.name}** (${profile.headline}). Ask anything about his AI/ML & Full-Stack projects, skills, experience, education, or contact details — English & Hinglish are supported in Chat and Voice.`
     }),
-    [user?.full_name, user?.employee_id, user?.username, branchMeta.name]
+    [botName, profile.name, profile.headline]
   );
 
   const [sessions, setSessions] = useState(() => loadStoredSessions());
@@ -1031,7 +936,7 @@ export default function ChatPage() {
       sender: "bot",
       animate: false,
       isWelcome: true,
-      text: `Hello${user?.full_name || user?.employee_id || user?.username ? ` ${user?.full_name || user?.employee_id || user?.username}` : ""}! You are chatting with **${branchMeta.name}**. Ask anything about its live ERP & sales data — English & Hinglish are supported in Chat and Voice.`
+      text: `Hello! I'm **${PORTFOLIO_FALLBACK.profile.chatbot_name}**, the AI Portfolio Assistant for **${PORTFOLIO_FALLBACK.profile.name}** (${PORTFOLIO_FALLBACK.profile.headline}). Ask anything about his AI/ML & Full-Stack projects, skills, experience, education, or contact details — English & Hinglish are supported in Chat and Voice.`
     }
   ]);
   const [input, setInput] = useState("");
@@ -1052,9 +957,6 @@ export default function ChatPage() {
   const aiOrbState = listening ? "listening" : sending || preparingVoice ? "thinking" : speakingMsgId ? "speaking" : "idle";
   const [promptCat, setPromptCat] = useState("all");
   const [promptOverflow, setPromptOverflow] = useState({ left: false, right: false });
-  const [approvedDatasets, setApprovedDatasets] = useState(null);
-  const [feedbackDraft, setFeedbackDraft] = useState({ msgId: null, note: "" });
-  const [submittingFeedbackId, setSubmittingFeedbackId] = useState(null);
   const bottomRef = useRef(null);
   const inputRef = useRef(null);
   const promptScrollRef = useRef(null);
@@ -1095,42 +997,13 @@ export default function ChatPage() {
     voiceLangRef.current = voiceLang;
   }, [voiceLang]);
 
-  useEffect(() => {
-    if (!activeBranch) return;
-    if (lastBranchRef.current !== activeBranch) {
-      lastBranchRef.current = activeBranch;
-      setActiveSessionId(`s-${Date.now()}`);
-      setMessages([makeWelcomeMessage(branchMeta.name)]);
-      setShowHistory(false);
-    }
-    let active = true;
-    api
-      .getDatasets(activeBranch)
-      .then((res) => {
-        if (active) setApprovedDatasets(res?.datasets || []);
-      })
-      .catch(() => {
-        if (active) setApprovedDatasets([]);
-      });
-    return () => {
-      active = false;
-    };
-  }, [user?.username, activeBranch, branchMeta.name, makeWelcomeMessage]);
-
-  const datasetCaps = React.useMemo(
-    () => analyzeDatasetCapabilities(approvedDatasets || []),
-    [approvedDatasets]
-  );
-
   const visiblePromptCategories = React.useMemo(
     () =>
       PROMPT_CATEGORIES.map((c) => ({
         ...c,
-        prompts: c.prompts
-          .filter((p) => datasetCaps.supportsItem({ categoryId: c.id, requires: p.requires }))
-          .map((p) => p.text)
-      })).filter((c) => c.prompts.length > 0),
-    [datasetCaps]
+        prompts: c.prompts.map((p) => p.text)
+      })),
+    []
   );
 
   const visibleQuickPrompts = React.useMemo(
@@ -1176,10 +1049,7 @@ export default function ChatPage() {
     el.scrollBy({ left: delta, behavior: "smooth" });
   }, []);
 
-  const visibleStarterCards = React.useMemo(() => {
-    const matched = STARTER_CARDS.filter((c) => datasetCaps.supportsItem(c));
-    return matched.slice(0, 4);
-  }, [datasetCaps]);
+  const visibleStarterCards = STARTER_CARDS;
 
   // Keep sessions purely in-memory for this browser tab (never written to localStorage)
   useEffect(() => {
@@ -1616,7 +1486,7 @@ export default function ChatPage() {
       if (["clear chat", "new chat", "chat clear karo", "naya chat"].some((cmd) => ql === cmd)) {
         stopSpeaking();
         setActiveSessionId(`s-${Date.now()}`);
-        setMessages([makeWelcomeMessage(branchMeta.name)]);
+        setMessages([makeWelcomeMessage()]);
         setShowHistory(false);
         if (fromVoice && voiceActiveRef.current) {
           resumeContinuousListening();
@@ -1624,9 +1494,9 @@ export default function ChatPage() {
         return true;
       }
 
-      if (["open dashboard", "go to dashboard", "dashboard kholo"].some((cmd) => ql.includes(cmd))) {
+      if (["open portfolio", "go to portfolio", "open dashboard", "go to dashboard", "portfolio kholo"].some((cmd) => ql.includes(cmd))) {
         stopVoiceAssistant();
-        navigate("/dashboard");
+        navigate("/");
         return true;
       }
 
@@ -1680,7 +1550,7 @@ export default function ChatPage() {
 
       return false;
     },
-    [stopVoiceAssistant, stopSpeaking, makeWelcomeMessage, branchMeta.name, resumeContinuousListening, navigate, autoSpeak, speakMessage]
+    [stopVoiceAssistant, stopSpeaking, makeWelcomeMessage, resumeContinuousListening, navigate, autoSpeak, speakMessage]
   );
 
   const sendQuestion = useCallback(
@@ -1734,7 +1604,7 @@ export default function ChatPage() {
       setSending(true);
 
       try {
-        const res = await api.chat(q, recentHistory, activeBranch);
+        const res = await api.chat(q, recentHistory);
         const botId = `b-${Date.now()}`;
         const speechOutput = res.speech_text || res.answer;
         setMessages((prev) => [
@@ -1744,9 +1614,6 @@ export default function ChatPage() {
             sender: "bot",
             animate: true,
             userQuestion: q,
-            memoryId: res.memory_id ?? null,
-            learnedFrom: res.learned_from || null,
-            feedback: null,
             text: res.answer,
             speechText: speechOutput,
             detectedLang: res.detected_language || null,
@@ -1764,7 +1631,7 @@ export default function ChatPage() {
           isProcessingRef.current = false;
         }
       } catch (err) {
-        const errMsg = err.message || "Error contacting chatbot API.";
+        const errMsg = err.message || "Error contacting portfolio AI.";
         const errId = `e-${Date.now()}`;
         setMessages((prev) => [
           ...prev,
@@ -1788,36 +1655,8 @@ export default function ChatPage() {
         }
       }
     },
-    [input, activeBranch, handleVoiceCommand, autoSpeak, speakMessage, stopAudioPlayback, clearVoiceTimers, resumeContinuousListening]
+    [input, handleVoiceCommand, autoSpeak, speakMessage, stopAudioPlayback, clearVoiceTimers, resumeContinuousListening]
   );
-
-  const submitFeedback = useCallback(async (msg, isHelpful, note = "") => {
-    if (!msg?.userQuestion || submittingFeedbackId === msg.id) return;
-    setSubmittingFeedbackId(msg.id);
-    try {
-      await api.submitChatFeedback({
-        question: msg.userQuestion,
-        memory_id: msg.memoryId ?? null,
-        is_helpful: isHelpful,
-        correction_note: note.trim() || null,
-        branch: activeBranch
-      });
-      setMessages((prev) =>
-        prev.map((m) =>
-          m.id === msg.id
-            ? { ...m, feedback: isHelpful ? "up" : "down", feedbackNote: note.trim() }
-            : m
-        )
-      );
-      if (!isHelpful) {
-        setFeedbackDraft({ msgId: null, note: "" });
-      }
-    } catch {
-      // ignore transient feedback errors
-    } finally {
-      setSubmittingFeedbackId(null);
-    }
-  }, [submittingFeedbackId, activeBranch]);
 
   const startListeningCycle = useCallback(async () => {
     if (!speechSupported || !voiceActiveRef.current || isProcessingRef.current) return;
@@ -2159,7 +1998,7 @@ export default function ChatPage() {
   }, [location, navigate, sendQuestion]);
 
   return (
-    <div className="flex flex-col h-[calc(100dvh-9.5rem)] md:h-[calc(100dvh-3.5rem)] bg-white border border-slate-200 rounded-2xl shadow-sm overflow-hidden select-none">
+    <div className="flex flex-col h-[calc(100dvh-6.25rem)] bg-white border border-slate-200 rounded-2xl shadow-sm overflow-hidden select-none">
       {/* Chat Header */}
       <div className={`relative overflow-hidden px-4 py-3 border-b border-slate-200 ${theme.heroClass} text-white flex items-center justify-between`}>
         {fx3d && (
@@ -2168,15 +2007,19 @@ export default function ChatPage() {
           </Suspense>
         )}
         <div className="relative z-10 flex items-center gap-3 min-w-0">
-          <div className="h-9 px-2 rounded-xl aci-logo-pill flex items-center justify-center shadow-sm shrink-0">
-            <img src="/alfa-logo.png" alt="ACI" className="h-6 w-auto object-contain" />
+          <div className={`h-10 w-10 rounded-full p-[2px] ${theme.avatarClass} shadow-sm shrink-0 overflow-hidden`}>
+            <img
+              src="/saurav-photo.jpg"
+              alt={profile.name}
+              className="w-full h-full rounded-full object-cover object-top bg-white"
+            />
           </div>
           <Suspense fallback={<div className="w-11 h-11 rounded-full bg-cyan-400/20 animate-pulse shrink-0" />}>
             <AiOrb3D state={aiOrbState} size={46} />
           </Suspense>
           <div className="min-w-0">
             <div className="flex items-center gap-2">
-              <span className="font-bold text-sm truncate">{branchMeta.name} • AI Copilot</span>
+              <span className="font-bold text-sm truncate">{profile.name} • {botName}</span>
               <span
                 className={`w-2 h-2 rounded-full shrink-0 ${
                   aiOrbState === "listening"
@@ -2193,10 +2036,10 @@ export default function ChatPage() {
               {aiOrbState === "listening"
                 ? "Voice Listening Live..."
                 : aiOrbState === "thinking"
-                ? "Analyzing Branch ERP Data..."
+                ? "Searching Saurav's Portfolio..."
                 : aiOrbState === "speaking"
                 ? "Speaking Live Response..."
-                : "Isolated Branch Data • English & Hinglish"}
+                : "AI Portfolio Assistant • English & Hinglish"}
             </div>
           </div>
         </div>
@@ -2315,7 +2158,7 @@ export default function ChatPage() {
           </button>
 
           <span className="text-[11px] px-2.5 py-1 rounded-full bg-white/10 border border-white/15 text-teal-200 font-semibold">
-            View Only
+            Portfolio AI
           </span>
         </div>
       </div>
@@ -2451,7 +2294,7 @@ export default function ChatPage() {
                 {!isUser && (
                   <div className="flex items-center justify-between gap-3 mb-1.5 pb-1.5 border-b border-slate-100">
                     <div className="flex items-center gap-1.5">
-                      <span className="text-[11px] font-bold text-slate-700">ERP Copilot</span>
+                      <span className="text-[11px] font-bold text-slate-700">{botName}</span>
                       <span
                         className={`text-[10px] px-2 py-0.5 rounded-full font-semibold inline-flex items-center gap-1 ${
                           hasData
@@ -2460,21 +2303,8 @@ export default function ChatPage() {
                         }`}
                       >
                         {hasData ? <BarChart3 className="w-2.5 h-2.5" /> : <MessageSquareText className="w-2.5 h-2.5" />}
-                        {hasData ? "Live Insight" : "Assistant"}
+                        {hasData ? "Portfolio Breakdown" : "Assistant"}
                       </span>
-                      {msg.learnedFrom && (
-                        <span
-                          title={`Applied learned knowledge (${msg.learnedFrom})`}
-                          className="text-[10px] px-2 py-0.5 rounded-full font-semibold inline-flex items-center gap-1 bg-violet-50 text-violet-700 border border-violet-200"
-                        >
-                          <Brain className="w-2.5 h-2.5" />
-                          {msg.learnedFrom === "chat_taught"
-                            ? "Learned"
-                            : msg.learnedFrom === "verified_memory"
-                            ? "Verified Memory"
-                            : "Self-Learned"}
-                        </span>
-                      )}
                     </div>
                     <div className="flex items-center gap-2">
                       {audioTtsSupported && (
@@ -2518,75 +2348,6 @@ export default function ChatPage() {
                   <BotBubbleContent msg={msg} onProgress={scrollToBottom} />
                 )}
 
-                {!isUser && !msg.isWelcome && msg.userQuestion && msg.learnedFrom !== "chat_taught" && (
-                  <div className="mt-2 pt-2 border-t border-slate-100 space-y-1.5">
-                    <div className="flex flex-wrap items-center justify-between gap-2 text-[11px] text-slate-500">
-                      <span>
-                        {msg.feedback === "up"
-                          ? "Thanks! Bot saved this pattern to daily memory."
-                          : msg.feedback === "down"
-                          ? "Feedback logged — Admin can review & teach this query."
-                          : "Was this answer helpful?"}
-                      </span>
-                      <div className="flex items-center gap-1.5">
-                        <button
-                          type="button"
-                          disabled={submittingFeedbackId === msg.id}
-                          onClick={() => submitFeedback(msg, true)}
-                          title="Helpful — learn & verify this answer"
-                          className={`inline-flex items-center gap-1 px-2 py-0.5 rounded-full border text-[10px] font-semibold transition ${
-                            msg.feedback === "up"
-                              ? "bg-emerald-50 border-emerald-300 text-emerald-700"
-                              : "bg-slate-50 border-slate-200 text-slate-600 hover:bg-emerald-50 hover:text-emerald-700"
-                          }`}
-                        >
-                          <ThumbsUp className="w-2.5 h-2.5" />
-                          Helpful
-                        </button>
-                        <button
-                          type="button"
-                          disabled={submittingFeedbackId === msg.id}
-                          onClick={() =>
-                            msg.feedback === "down"
-                              ? null
-                              : setFeedbackDraft((prev) =>
-                                  prev.msgId === msg.id ? { msgId: null, note: "" } : { msgId: msg.id, note: "" }
-                                )
-                          }
-                          title="Not accurate — flag for learning"
-                          className={`inline-flex items-center gap-1 px-2 py-0.5 rounded-full border text-[10px] font-semibold transition ${
-                            msg.feedback === "down"
-                              ? "bg-rose-50 border-rose-300 text-rose-700"
-                              : "bg-slate-50 border-slate-200 text-slate-600 hover:bg-rose-50 hover:text-rose-700"
-                          }`}
-                        >
-                          <ThumbsDown className="w-2.5 h-2.5" />
-                          Fix
-                        </button>
-                      </div>
-                    </div>
-
-                    {feedbackDraft.msgId === msg.id && (
-                      <div className="flex items-center gap-1.5 pt-1">
-                        <input
-                          type="text"
-                          value={feedbackDraft.note}
-                          onChange={(e) => setFeedbackDraft({ msgId: msg.id, note: e.target.value })}
-                          placeholder="Optional: describe what was wrong or the intended meaning..."
-                          className="flex-1 min-w-0 px-2.5 py-1 rounded-lg border border-slate-200 bg-slate-50 text-[11px] focus:outline-none focus:ring-1 focus:ring-rose-400"
-                        />
-                        <button
-                          type="button"
-                          onClick={() => submitFeedback(msg, false, feedbackDraft.note)}
-                          className="px-2.5 py-1 rounded-lg bg-rose-600 hover:bg-rose-700 text-white text-[11px] font-semibold shrink-0"
-                        >
-                          Submit
-                        </button>
-                      </div>
-                    )}
-                  </div>
-                )}
-
                 {/* Interactive 3D Neural Core Banner + Starter Cards inside first welcome */}
                 {msg.isWelcome && messages.length === 1 && fx3d && (
                   <div className={`mt-3 rounded-2xl ${theme.heroClass} text-white px-4 py-3 flex items-center gap-3.5 shadow-md overflow-hidden relative`}>
@@ -2601,10 +2362,10 @@ export default function ChatPage() {
                         3D AI Neural Engine Active
                       </div>
                       <div className="text-xs sm:text-sm font-bold text-white truncate">
-                        {branchMeta.name} Live Intelligence Ready
+                        {botName} — {profile.name} Portfolio Ready
                       </div>
                       <div className="text-[11px] text-slate-200/90">
-                        Explore instant queries below or tap Speak for live 3D voice mode
+                        Explore projects &amp; skills below or tap Speak for live 3D voice mode
                       </div>
                     </div>
                   </div>
@@ -2630,11 +2391,6 @@ export default function ChatPage() {
                         </button>
                       </Tilt3DCard>
                     ))}
-                  </div>
-                )}
-                {msg.isWelcome && messages.length === 1 && Array.isArray(approvedDatasets) && approvedDatasets.length === 0 && (
-                  <div className="mt-3 pt-3 border-t border-amber-200/70 text-xs text-amber-800 bg-amber-50 rounded-xl px-3 py-2">
-                    No ERP datasets have been approved for your account by Admin yet. Once dataset access is assigned, you can ask report questions here.
                   </div>
                 )}
               </div>

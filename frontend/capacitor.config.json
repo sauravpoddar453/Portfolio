@@ -1,6 +1,6 @@
 {
-  "appId": "com.alfacotec.erpai",
-  "appName": "Alfa Cotec AI",
+  "appId": "com.sauravpoddar.portfolioai",
+  "appName": "Saurav AI Portfolio",
   "webDir": "dist",
   "server": {
     "androidScheme": "http",

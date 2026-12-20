@@ -1,7 +1,7 @@
 import React, { createContext, useContext, useEffect, useState } from "react";
 
-const THEME_STORAGE_KEY = "erp_ui_theme_v3";
-const FX3D_STORAGE_KEY = "erp_ui_3d_fx_v2";
+const THEME_STORAGE_KEY = "sp_portfolio_theme_v2";
+const FX3D_STORAGE_KEY = "sp_portfolio_3d_fx_v2";
 
 function detectInitialFx3d() {
   try {
@@ -15,6 +15,25 @@ function detectInitialFx3d() {
 }
 
 export const THEMES = {
+  "ali-warm": {
+    id: "ali-warm",
+    label: "Warm Editorial",
+    swatch: "linear-gradient(135deg, #FCF8F5, #FFD25A, #FF9166, #4EC6E8)",
+    heroClass: "bg-gradient-to-br from-[#1E2028] via-[#262934] to-[#181A1F]",
+    sidebarClass: "bg-[#FCF8F5]",
+    badgeClass: "bg-[#FFD25A]/25 border-[#FFD25A]/50 text-[#181A1F]",
+    dotClass: "bg-emerald-500",
+    navActiveClass: "bg-[#FF9166] text-white shadow-sm",
+    mobileActiveClass: "text-[#FF8559]",
+    ctaBtnClass: "bg-[#FF9166] hover:bg-[#F27D52] text-[#181A1F] font-extrabold shadow-sm",
+    userBubbleClass: "bg-[#181A1F] text-white shadow-sm rounded-br-sm",
+    avatarClass: "bg-gradient-to-br from-[#FFD25A] via-[#FF9166] to-[#4EC6E8] text-[#181A1F]",
+    insightBadgeClass: "bg-[#4EC6E8]/15 text-[#0E7490] border border-[#4EC6E8]/40",
+    pillActiveClass: "bg-[#FF9166] text-[#181A1F] shadow-xs",
+    accentTextClass: "text-[#E66C3E]",
+    chartPrimary: "#FF9166",
+    chartSecondary: "#4EC6E8"
+  },
   "aci-vibrant": {
     id: "aci-vibrant",
     label: "Vibrant",
@@ -103,7 +122,7 @@ export function ThemeProvider({ children }) {
     } catch {
       // ignore
     }
-    return "aci-vibrant";
+    return "ali-warm";
   });
 
   const [fx3d, setFx3d] = useState(detectInitialFx3d);
@@ -126,7 +145,7 @@ export function ThemeProvider({ children }) {
     }
   }, [fx3d]);
 
-  const theme = THEMES[themeId] || THEMES["aci-vibrant"];
+  const theme = THEMES[themeId] || THEMES["ali-warm"];
 
   return (
     <ThemeContext.Provider

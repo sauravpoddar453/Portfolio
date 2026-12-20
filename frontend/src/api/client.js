@@ -302,6 +302,15 @@ export const api = {
       method: "DELETE"
     });
   },
+  getPortfolio() {
+    return apiRequest("/api/portfolio");
+  },
+  sendContact(payload) {
+    return apiRequest("/api/contact", {
+      method: "POST",
+      body: JSON.stringify(payload)
+    });
+  },
   getBranches() {
     return apiRequest("/api/branches");
   },

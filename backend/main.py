@@ -47,6 +47,8 @@ from backend.auth import (
 from backend.chat_engine import ChatEngine
 from backend.etl_engine import ETLEngine, sanitize_identifier
 from backend.oracle_sync import OracleSyncConfig, OracleSyncService
+from backend.portfolio_chat import PortfolioChatEngine
+from backend.portfolio_data import PORTFOLIO_DATA
 from database.schema import (
     BRANCH_DEFINITIONS,
     DEFAULT_BRANCH,
@@ -165,6 +167,13 @@ class ExportExcelRequest(BaseModel):
     sheet_name: str = Field(default="ERP_Export")
 
 
+class ContactInquiryRequest(BaseModel):
+    name: str = Field(..., min_length=2, max_length=100)
+    email: str = Field(..., min_length=5, max_length=150)
+    subject: str = Field(default="Portfolio Inquiry", max_length=150)
+    message: str = Field(..., min_length=5, max_length=3000)
+
+
 class OracleScheduleUpdateRequest(BaseModel):
     auto_refresh_enabled: bool | None = None
     interval_minutes: int | None = Field(default=None, ge=1, le=1440)
@@ -230,6 +239,7 @@ def create_app(
     uploads_dir: Path = DEFAULT_UPLOADS_DIR,
     llm_provider: str | None = None,
     enable_oracle_auto_sync: bool | None = None,
+    logs_dir: Path | None = None,
 ) -> FastAPI:
     """Create and configure the FastAPI application instance."""
     resolved_db = Path(db_path)
@@ -240,6 +250,7 @@ def create_app(
 
     etl_engine = ETLEngine(db_path=resolved_db)
     chat_engine = ChatEngine(db_path=resolved_db, llm_provider=llm_provider)
+    portfolio_chat = PortfolioChatEngine(llm_provider=llm_provider)
     oracle_sync = OracleSyncService(db_path=resolved_db)
 
     should_start_oracle_scheduler = (
@@ -258,16 +269,18 @@ def create_app(
             oracle_sync.stop_background_scheduler()
 
     app = FastAPI(
-        title="Manufacturing ERP Chatbot & Analytics API",
-        version="1.0.0",
-        description="Dynamic DuckDB-backed ERP analytics, Oracle read-only sync, and multilingual Text-to-SQL API.",
+        title="Saurav Poddar — AI Portfolio & Chatbot API",
+        version="2.0.0",
+        description="Public Personal Portfolio API & Multilingual Voice/Text AI Assistant (Saurav AI).",
         lifespan=lifespan,
     )
 
     app.state.db_path = resolved_db
     app.state.uploads_dir = resolved_uploads
+    app.state.logs_dir = Path(logs_dir) if logs_dir else (PROJECT_ROOT / "logs")
     app.state.etl_engine = etl_engine
     app.state.chat_engine = chat_engine
+    app.state.portfolio_chat = portfolio_chat
     app.state.oracle_sync = oracle_sync
     tts_cache: OrderedDict[tuple[str, str, str], bytes] = OrderedDict()
 
@@ -301,7 +314,31 @@ def create_app(
 
     @app.get("/health")
     def health_check() -> dict[str, str]:
-        return {"status": "ok"}
+        return {"status": "ok", "mode": "portfolio"}
+
+    @app.get("/api/portfolio")
+    def get_portfolio() -> dict[str, Any]:
+        """Public endpoint returning Saurav Poddar's structured portfolio data."""
+        return PORTFOLIO_DATA
+
+    @app.post("/api/contact")
+    def submit_contact_inquiry(payload: ContactInquiryRequest) -> dict[str, Any]:
+        """Public endpoint to save a visitor contact inquiry locally."""
+        logs_dir_path = app.state.logs_dir
+        logs_dir_path.mkdir(parents=True, exist_ok=True)
+        entry = {
+            "timestamp": datetime.now(timezone.utc).isoformat(),
+            "name": payload.name.strip(),
+            "email": payload.email.strip(),
+            "subject": payload.subject.strip() or "Portfolio Inquiry",
+            "message": payload.message.strip(),
+        }
+        with (logs_dir_path / "portfolio_inquiries.jsonl").open("a", encoding="utf-8") as fh:
+            fh.write(json.dumps(entry, ensure_ascii=False) + "\n")
+        return {
+            "status": "received",
+            "message": f"Thanks {entry['name']}! Your message for {PORTFOLIO_DATA['profile']['name']} has been saved.",
+        }
 
     def _serialize_auth_user(user: UserContext, branch: str | None = None) -> dict[str, Any]:
         emp_id = user.employee_id or user.username
@@ -1429,42 +1466,22 @@ def create_app(
         }
 
     @app.post("/api/chat")
-    def chat_with_data(
-        payload: ChatRequest,
-        current_user: UserContext = Depends(require_chatbot_access),
-    ) -> dict[str, Any]:
-        clean_branch = require_branch_access(current_user, payload.branch) if payload.branch is not None else None
-        allowed_tables = get_allowed_tables(current_user, app.state.db_path, branch=clean_branch)
-        hidden_cols = (
-            current_user.hidden_columns_for_branch(clean_branch)
-            if clean_branch is not None
-            else current_user.hidden_columns_map()
-        )
-        res = app.state.chat_engine.ask(
-            user_query=payload.question,
-            actor=current_user.username,
-            allowed_tables=allowed_tables,
+    def chat_with_portfolio(payload: ChatRequest) -> dict[str, Any]:
+        """Public AI Portfolio Chatbot endpoint (English, Hinglish, Hindi)."""
+        res = app.state.portfolio_chat.ask(
+            question=payload.question,
             history=payload.history,
-            hidden_columns=hidden_cols,
-            allow_teaching=(current_user.role == "admin"),
-            branch=clean_branch,
         )
         return {
-            "branch": clean_branch,
-            "branch_name": get_branch_display_name(clean_branch) if clean_branch else None,
+            "bot_name": PORTFOLIO_DATA["profile"]["chatbot_name"],
             "answer": res.answer,
             "speech_text": res.speech_text or res.answer,
-            "sql_used": res.generated_sql if current_user.role == "admin" else "",
             "data": res.rows,
             "columns": res.columns,
-            "execution_status": res.execution_status,
-            "retried": res.retried,
             "detected_language": res.detected_language,
             "latency_ms": res.latency_ms,
             "error": res.error,
-            "memory_id": res.memory_id,
-            "learned_from": res.learned_from,
-            "llm_provider": app.state.chat_engine.llm_provider,
+            "llm_provider": app.state.portfolio_chat.llm_provider,
         }
 
     @app.post("/api/chat/feedback")
@@ -1551,10 +1568,7 @@ def create_app(
         return {"status": "deleted", "memory_id": memory_id}
 
     @app.post("/api/tts")
-    async def synthesize_speech(
-        payload: TTSRequest,
-        _current_user: UserContext = Depends(require_chatbot_access),
-    ) -> StreamingResponse:
+    async def synthesize_speech(payload: TTSRequest) -> StreamingResponse:
         """Synthesize natural Indian neural audio via edge-tts (Madhur/Swara/Prabhat/Neerja)."""
         voice_map = {
             ("hi-in", "male"): "hi-IN-MadhurNeural",
