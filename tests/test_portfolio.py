@@ -40,7 +40,8 @@ def test_public_portfolio_and_chat_endpoints() -> None:
         assert port["profile"]["name"] == "Saurav Poddar"
         assert port["profile"]["chatbot_name"] == "Saurav AI"
         assert port["profile"]["email"] == "sauravpoddarengg@gmail.com"
-        assert len(port["projects"]) == 4
+        assert len(port["projects"]) == 5
+        assert any(p["id"] == "exam-portal" for p in port["projects"])
 
         # 3. Public chat: Bot identity (English & Hinglish)
         r_name = client.post("/api/chat", json={"question": "What is your name?"})
@@ -58,7 +59,12 @@ def test_public_portfolio_and_chat_endpoints() -> None:
         # 4. Projects & specific project deep dives
         r_proj = client.post("/api/chat", json={"question": "Show all projects"})
         assert r_proj.status_code == 200
-        assert len(r_proj.json()["data"]) == 4
+        assert len(r_proj.json()["data"]) == 5
+
+        r_exam = client.post("/api/chat", json={"question": "Tell me about the Online Examination Portal"})
+        assert r_exam.status_code == 200
+        assert "exam-portal-hazel-sigma.vercel.app" in r_exam.json()["answer"]
+        assert "MongoDB" in r_exam.json()["answer"]
 
         r_cnn = client.post("/api/chat", json={"question": "Tell me about the Brain Tumor CNN project"})
         assert r_cnn.status_code == 200

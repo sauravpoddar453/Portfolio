@@ -278,6 +278,39 @@ class PortfolioChatEngine:
                 f"**Vector Database** in Python, enabling users to query ERP data in natural language."
             ), [], []
 
+        if any(
+            k in cleaned
+            for k in ("exam", "examination", "proctor", "proctoring", "assessment", "quiz", "grading", "teacher", "vercel", "mongodb", "mongoose")
+        ):
+            proj = next((pr for pr in p["projects"] if pr["id"] == "exam-portal"), p["projects"][-1])
+            rows = [
+                {"feature": "Architecture", "detail": "React 18 + Vite, Express REST API, MongoDB (Mongoose)"},
+                {"feature": "Security & RBAC", "detail": "JWT Auth for Admin, Teacher & Student portals"},
+                {"feature": "Proctoring", "detail": "Real-time focus tracking, tab-switch detection & timer auto-submit"},
+                {"feature": "Evaluation", "detail": "Instant MCQ auto-grading + teacher review queue & analytics"},
+                {"feature": "Live URL", "detail": proj["live_url"]},
+            ]
+            if lang == "hindi_devanagari":
+                return (
+                    f"**{proj['title']}** ({proj['live_url']}) सौरव का लाइव फुल-स्टैक ऑनलाइन असेसमेंट प्लेटफॉर्म है "
+                    f"(**React 18, Node.js, Express, MongoDB, JWT**):\n"
+                    f"• टीचर, स्टूडेंट और एडमिन के लिए रोल-बेस्ड पोर्टल और JWT ऑथेंटिकेशन।\n"
+                    f"• लाइव टैब-स्विच प्रॉक्टरिंग, टाइमर ऑटो-सबमिट, इंस्टेंट MCQ ऑटो-ग्रेडिंग और परफॉर्मेंस एनालिटिक्स डैशबोर्ड।"
+                ), rows, ["feature", "detail"]
+            if lang == "hinglish":
+                return (
+                    f"**{proj['title']}** (`{proj['live_url']}`) Saurav ka **solo live full-stack project** hai "
+                    f"(**React 18 + Vite, Node.js, Express, MongoDB, JWT**):\n"
+                    f"• Teacher, Student aur Admin ke liye role-based portals aur JWT security.\n"
+                    f"• Live tab-switch proctoring, auto-submission on timer expiry, instant MCQ auto-grading, question bank aur analytics dashboard."
+                ), rows, ["feature", "detail"]
+            return (
+                f"**{proj['title']}** (`{proj['live_url']}`): A solo live full-stack assessment platform built with "
+                f"**React 18 + Vite, Node.js, Express, MongoDB (Mongoose), and JWT**.\n"
+                f"• Role-based portals for Teachers, Students, and Admins with automated focus/tab-switch proctoring.\n"
+                f"• Categorized question bank, instant objective auto-grading, subjective review queue, and performance analytics."
+            ), rows, ["feature", "detail"]
+
         if any(k in cleaned for k in ("beu", "result", "portal", "spcreative", "php", "seo")):
             proj = p["projects"][3]
             if lang == "hinglish":
@@ -305,23 +338,25 @@ class PortfolioChatEngine:
             cols = ["project", "category", "tech_stack", "highlight"]
             if lang == "hindi_devanagari":
                 return (
-                    f"{prof['name']} ने **4 प्रमुख प्रोजेक्ट्स** बनाए हैं — जिनमें Local LLM RAG Chatbot, YOLO Defect Detection (95% सटीकता), "
-                    f"Brain Tumor CNN Classifier (93.6% सटीकता), और लाइव BEU Results Portal (`spcreative.in`) शामिल हैं।"
+                    f"{prof['name']} ने **5 प्रमुख प्रोजेक्ट्स** बनाए हैं — जिनमें Local LLM RAG Chatbot, YOLO Defect Detection (95% सटीकता), "
+                    f"Brain Tumor CNN Classifier (93.6% सटीकता), लाइव BEU Results Portal (`spcreative.in`), और Online Examination Portal (`exam-portal-hazel-sigma.vercel.app`) शामिल हैं।"
                 ), rows, cols
             if lang == "hinglish":
                 return (
-                    f"{prof['name']} ne **4 featured projects** banaye hain:\n"
+                    f"{prof['name']} ne **5 featured projects** banaye hain:\n"
                     f"1. **ERP Chatbot using Local LLMs** (Ollama, LangChain, RAG, Vector DB)\n"
                     f"2. **Defect Detection System** (YOLO, OpenCV — **95% accuracy**)\n"
                     f"3. **Brain Tumor 4-Class CNN** (TensorFlow/Keras, Streamlit — **93.6% test accuracy**)\n"
-                    f"4. **BEU Results Portal** (`spcreative.in`, React, PHP, MySQL — Solo live project)"
+                    f"4. **BEU Results Portal** (`spcreative.in`, React, PHP, MySQL — Solo live project)\n"
+                    f"5. **Online Examination Portal** (`exam-portal-hazel-sigma.vercel.app`, React, Express, MongoDB, JWT — Live proctored assessment app)"
                 ), rows, cols
             return (
-                f"{prof['name']} has built **4 featured projects** across Generative AI, Computer Vision, Deep Learning, and Full-Stack Web:\n"
+                f"{prof['name']} has built **5 featured projects** across Generative AI, Computer Vision, Deep Learning, and Full-Stack Web:\n"
                 f"• **ERP Chatbot using Local LLMs** (Ollama, LangChain, RAG, Vector DB)\n"
                 f"• **Defect Detection System** (YOLO, OpenCV — **95% accuracy**)\n"
                 f"• **Brain Tumor 4-Class Classification Using CNN** (TensorFlow/Keras, Streamlit — **93.6% test accuracy**)\n"
-                f"• **BEU Results Portal** (`spcreative.in`, React, PHP, MySQL — Solo live launch)"
+                f"• **BEU Results Portal** (`spcreative.in`, React, PHP, MySQL — Solo live launch)\n"
+                f"• **Online Examination Portal** (`exam-portal-hazel-sigma.vercel.app`, React, Express, MongoDB, JWT — Live proctored app)"
             ), rows, cols
 
         # 6. Experience / Internship
@@ -401,7 +436,7 @@ class PortfolioChatEngine:
             if lang == "hindi_devanagari":
                 return (
                     f"{prof['name']} की मुख्य तकनीकी स्किल्स में **Generative AI** (LLMs, Ollama, RAG, LangChain, Vector DBs), "
-                    f"**ML/DL** (TensorFlow/Keras, PyTorch, CNNs, YOLO, OpenCV), **Backend/Frontend** (Python, JavaScript, React, Node.js, FastAPI, PHP, MySQL), "
+                    f"**ML/DL** (TensorFlow/Keras, PyTorch, CNNs, YOLO, OpenCV), **Backend/Frontend** (Python, JavaScript, React, Node.js, Express.js, FastAPI, PHP, MongoDB, MySQL), "
                     f"और **Docker, Git, Linux, Streamlit** शामिल हैं।"
                 ), rows, ["category", "technologies"]
             if lang == "hinglish":
@@ -409,13 +444,13 @@ class PortfolioChatEngine:
                     f"{prof['name']} ka core tech stack:\n"
                     f"• **Generative AI:** LLMs, Ollama, RAG, LangChain, Vector Databases\n"
                     f"• **ML / Computer Vision:** TensorFlow/Keras, PyTorch, CNNs, YOLO, scikit-learn, OpenCV\n"
-                    f"• **Full Stack:** Python, JavaScript (ES6+), React, Node.js, FastAPI, PHP, MySQL\n"
+                    f"• **Full Stack:** Python, JavaScript (ES6+), React, Node.js, Express.js, FastAPI, PHP, MongoDB, MySQL\n"
                     f"• **Tools & Core CS:** Docker, Git, Linux, Streamlit, SEO, DSA, OOP, DBMS, OS"
                 ), rows, ["category", "technologies"]
             return (
                 f"{prof['name']}'s technical stack spans **Generative AI** (LLMs, Ollama, RAG, LangChain, Vector DBs), "
                 f"**ML/Deep Learning** (TensorFlow/Keras, PyTorch, CNNs, YOLO, OpenCV), **Full-Stack Web** "
-                f"(Python, JavaScript, React, Node.js, FastAPI, PHP, MySQL), and **DevOps/Core CS** (Docker, Git, Linux, Streamlit, DSA, OOP, DBMS)."
+                f"(Python, JavaScript, React, Node.js, Express.js, FastAPI, PHP, MongoDB, MySQL), and **DevOps/Core CS** (Docker, Git, Linux, Streamlit, DSA, OOP, DBMS)."
             ), rows, ["category", "technologies"]
 
         # 10. Contact / Links / Location / Hire
@@ -467,13 +502,14 @@ class PortfolioChatEngine:
                 return (
                     f"**{prof['name']}** ({prof['location']}) एक **{prof['headline']}** हैं। "
                     f"उन्हें RAG-आधारित LLM ऐप्स (LangChain, Ollama, Vector Databases), कंप्यूटर विज़न (YOLO, CNNs), "
-                    f"और फुल-स्टैक वेब डेवलपमेंट (React, Node.js, FastAPI, PHP, MySQL) का व्यावहारिक अनुभव है।"
+                    f"और फुल-स्टैक वेब डेवलपमेंट (React, Node.js, Express, FastAPI, PHP, MongoDB, MySQL) का व्यावहारिक अनुभव है।"
                 ), [], []
             if lang == "hinglish":
                 return (
                     f"**{prof['name']}** ({prof['location']}) ek **{prof['headline']}** hain. "
                     f"Unhone local LLM RAG ERP chatbot, 95% accuracy wala YOLO defect-detection system, "
-                    f"93.6% accuracy wala Brain Tumor 4-class CNN classifier, aur live BEU Results Portal (`spcreative.in`) khud build & ship kiya hai."
+                    f"93.6% accuracy wala Brain Tumor 4-class CNN classifier, BEU Results Portal (`spcreative.in`), "
+                    f"aur live Online Examination Portal (`exam-portal-hazel-sigma.vercel.app`) khud build & ship kiya hai."
                 ), [], []
             return (
                 f"**{prof['name']}** ({prof['location']}) is an **{prof['headline']}**. {prof['summary']}"
@@ -521,12 +557,12 @@ class PortfolioChatEngine:
             ), [], []
         if lang == "hinglish":
             return (
-                f"Main **{bot_name}** hoon! Aap mujhse {prof['name']} ke **Projects** (ERP Chatbot, YOLO Defect Detection, Brain Tumor CNN, BEU Portal), "
+                f"Main **{bot_name}** hoon! Aap mujhse {prof['name']} ke **Projects** (ERP Chatbot, YOLO Defect Detection, Brain Tumor CNN, BEU Portal, Online Examination Portal), "
                 f"**Skills**, **Experience**, **Education**, ya **Contact details** ke baare mein pooch sakte hain."
             ), [], []
         return (
             f"I'm **{bot_name}**, here to help you explore {prof['name']}'s portfolio! "
-            f"Try asking about his **projects** (ERP Chatbot, YOLO Defect Detection, Brain Tumor CNN, BEU Results Portal), "
+            f"Try asking about his **projects** (ERP Chatbot, YOLO Defect Detection, Brain Tumor CNN, BEU Results Portal, Online Examination Portal), "
             f"**skills**, **experience**, **education**, or **contact details**."
         ), [], []
 

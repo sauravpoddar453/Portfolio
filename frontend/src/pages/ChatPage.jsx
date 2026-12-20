@@ -1782,7 +1782,7 @@ export default function ChatPage() {
             <img
               src="/saurav-photo.jpg"
               alt={profile.name}
-              className="w-full h-full rounded-full object-cover object-top bg-white"
+              className="w-full h-full rounded-full object-cover object-top bg-[#FFD25A]"
             />
           </div>
           <div className="hidden lg:block shrink-0">

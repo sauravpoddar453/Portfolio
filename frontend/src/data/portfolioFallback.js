@@ -10,7 +10,7 @@ export const PORTFOLIO_FALLBACK = {
     email: "sauravpoddarengg@gmail.com",
     availability: "Open to AI/ML Engineer & Full Stack Developer roles",
     summary:
-      "AI/ML Engineer and Full Stack Developer with hands-on experience in RAG-based LLM applications (LangChain, Ollama, vector databases), computer vision (YOLO, CNNs), and end-to-end web development (React, Node.js, PHP, MySQL). Built an ERP chatbot, a YOLO-based defect-detection system (95% accuracy) and a 4-class brain tumor CNN classifier (93.6% test accuracy) with a Streamlit demo, and shipped a live full-stack web portal as a solo developer.",
+      "AI/ML Engineer and Full Stack Developer with hands-on experience in RAG-based LLM applications (LangChain, Ollama, vector databases), computer vision (YOLO, CNNs), and end-to-end web development (React, Node.js, Express, PHP, MongoDB, MySQL). Built an ERP chatbot, a YOLO-based defect-detection system (95% accuracy), a 4-class brain tumor CNN classifier (93.6% test accuracy) with a Streamlit demo, and shipped live full-stack portals including BEU Results Portal and an Online Examination Portal.",
     links: {
       linkedin: "https://www.linkedin.com/in/saurav-poddar-ba4488343",
       github: "https://github.com/sauravpoddar453",
@@ -44,7 +44,7 @@ export const PORTFOLIO_FALLBACK = {
     {
       id: "projects",
       label: "Featured Projects",
-      value: 4,
+      value: 5,
       suffix: "+",
       detail: "AI/ML, CV & live full-stack apps"
     }
@@ -82,7 +82,17 @@ export const PORTFOLIO_FALLBACK = {
     {
       category: "Backend & Databases",
       accent: "emerald",
-      items: ["Node.js", "FastAPI", "REST APIs", "Async Request Handling", "MySQL", "Schema Design"]
+      items: [
+        "Node.js",
+        "Express.js",
+        "FastAPI",
+        "REST APIs",
+        "JWT Auth",
+        "Async Request Handling",
+        "MySQL",
+        "MongoDB",
+        "Schema Design"
+      ]
     },
     {
       category: "Data & Analysis",
@@ -194,6 +204,25 @@ export const PORTFOLIO_FALLBACK = {
       ],
       github_url: "https://github.com/sauravpoddar453",
       live_url: "https://spcreative.in"
+    },
+    {
+      id: "exam-portal",
+      title: "Online Examination Portal",
+      category: "Full Stack",
+      badge: "Live Proctored App",
+      stack: ["React", "Node.js", "Express", "MongoDB", "JWT"],
+      metric: "Live on Vercel • Proctoring & Auto-Grading",
+      role: "Solo Full-Stack Project",
+      summary:
+        "Built and deployed an end-to-end online assessment platform featuring role-based Teacher, Student, and Admin portals, real-time tab-switch proctoring, instant MCQ auto-grading, and performance analytics.",
+      highlights: [
+        "Role-based access control (Admin, Teacher, Student) secured with JWT authentication and 6-digit email password reset.",
+        "Automated proctoring with real-time focus tracking, tab-switch detection, and auto-submission when time expires.",
+        "Flexible question bank supporting MCQs, short answers, and essays with difficulty tags and instant objective auto-grading.",
+        "Granular analytics dashboard for pass rates and score distributions, built on React 18 + Vite, Express REST API, and MongoDB (Mongoose)."
+      ],
+      github_url: "https://github.com/sauravpoddar453",
+      live_url: "https://exam-portal-hazel-sigma.vercel.app"
     }
   ],
   education: [

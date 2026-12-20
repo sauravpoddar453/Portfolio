@@ -55,9 +55,9 @@ const SKILL_TABS = [
     label: "Full-Stack Web",
     headline: "Responsive interfaces, async APIs & relational schemas",
     description:
-      "Shipping production web apps from MySQL database design and RESTful Node.js/FastAPI/PHP backends to modern React frontends.",
+      "Shipping production web apps from MySQL & MongoDB database design and RESTful Node.js/Express/FastAPI/PHP backends to modern React frontends.",
     categories: ["Languages", "Frontend", "Backend & Databases"],
-    proof: "Live solo launch at spcreative.in + NIELIT Patna projects"
+    proof: "Live launches: Exam Portal & spcreative.in + NIELIT Patna"
   },
   {
     id: "devops",
@@ -154,6 +154,36 @@ function ProjectVisualPreview({ project }) {
         </div>
         <div className="text-[11px] font-mono text-slate-300">
           5,600+ MRI Scans • Streamlit Demo
+        </div>
+      </div>
+    );
+  }
+
+  if (project.id === "exam-portal") {
+    return (
+      <div className="relative h-48 rounded-2xl bg-[#181A1F] p-5 flex flex-col justify-between overflow-hidden">
+        <div className="flex items-center gap-2">
+          <span className="w-2.5 h-2.5 rounded-full bg-[#FF9166]" />
+          <span className="w-2.5 h-2.5 rounded-full bg-[#FFD25A]" />
+          <span className="w-2.5 h-2.5 rounded-full bg-[#4EC6E8]" />
+          <span className="ml-2 flex-1 rounded-md bg-white/10 px-2.5 py-0.5 text-[10px] font-mono text-slate-200 truncate">
+            https://exam-portal-hazel-sigma.vercel.app
+          </span>
+        </div>
+        <div className="rounded-xl bg-white/10 border border-white/15 p-3 space-y-1.5 my-auto">
+          <div className="flex items-center justify-between gap-2">
+            <span className="text-xs font-bold text-white">Online Examination Portal</span>
+            <span className="px-2 py-0.5 rounded-full bg-[#4EC6E8]/15 text-[#4EC6E8] border border-[#4EC6E8]/30 text-[9px] font-mono">
+              Teacher • Student • Admin
+            </span>
+          </div>
+          <div className="text-[11px] text-slate-300">
+            React + Express + MongoDB • JWT RBAC &amp; Auto-Grading
+          </div>
+        </div>
+        <div className="flex items-center justify-between text-[11px] font-mono text-[#4EC6E8]">
+          <span>Live Proctoring</span>
+          <span className="text-[#FFD25A]">Deployed on Vercel</span>
         </div>
       </div>
     );
@@ -268,43 +298,14 @@ export default function PortfolioPage() {
       {/* 1. ALI ABDAAL INSPIRED EDITORIAL HERO */}
       <section className="relative pt-4 sm:pt-10 pb-4">
         <div className="grid grid-cols-1 md:grid-cols-12 gap-10 lg:gap-14 items-center">
-          {/* Left: Sunny Yellow Speech-Bubble Portrait */}
+          {/* Left: Sunny Yellow Speech-Bubble Cutout Portrait */}
           <div className="md:col-span-5 flex justify-center">
-            <div className="relative w-64 h-64 sm:w-72 sm:h-72 lg:w-80 lg:h-80 flex items-center justify-center">
-              {/* Outer Yellow Arc Accent (left side, padded viewBox so it never clips) */}
-              <svg
-                aria-hidden="true"
-                viewBox="-12 -12 364 364"
-                fill="none"
-                className="absolute inset-0 w-full h-full pointer-events-none overflow-visible"
-              >
-                <path
-                  d="M 46 218 A 145 145 0 0 1 88 58"
-                  stroke="#FFD25A"
-                  strokeWidth="6"
-                  strokeLinecap="round"
-                />
-                <circle cx="102" cy="46" r="4" fill="#FFD25A" />
-              </svg>
-
-              {/* Sunny Yellow Speech Bubble Backdrop */}
-              <svg
-                aria-hidden="true"
-                viewBox="-12 -12 324 324"
-                className="absolute inset-3 w-[calc(100%-1.5rem)] h-[calc(100%-1.5rem)] drop-shadow-sm overflow-visible"
-              >
-                <circle cx="150" cy="150" r="128" fill="#FFD25A" />
-                <polygon points="262,132 296,154 256,166" fill="#FFD25A" />
-              </svg>
-
-              {/* Circular Portrait */}
-              <div className="relative z-10 w-44 h-44 sm:w-52 sm:h-52 lg:w-60 lg:h-60 rounded-full overflow-hidden ring-4 ring-[#FCF8F5] shadow-md bg-white">
-                <img
-                  src="/saurav-photo.jpg"
-                  alt={profile.name}
-                  className="w-full h-full object-cover object-top"
-                />
-              </div>
+            <div className="relative w-72 h-72 sm:w-80 sm:h-80 lg:w-[22rem] lg:h-[22rem] flex items-center justify-center">
+              <img
+                src="/saurav-ali-style.png"
+                alt={profile.name}
+                className="w-full h-full object-contain drop-shadow-sm select-none"
+              />
             </div>
           </div>
 
@@ -449,7 +450,7 @@ export default function PortfolioPage() {
             </div>
             <h3 className="font-editorial text-xl font-bold text-[#181A1F]">Full-Stack Web Products</h3>
             <p className="text-sm text-[#525866] leading-relaxed">
-              End-to-end React, Node.js, FastAPI, PHP &amp; MySQL products — shipped solo at{" "}
+              End-to-end React, Node.js, Express, FastAPI, PHP, MongoDB &amp; MySQL products — shipped live at{" "}
               <a
                 href={profile.links.live_portal}
                 target="_blank"
@@ -457,6 +458,15 @@ export default function PortfolioPage() {
                 className="underline decoration-[#FF9166] decoration-2 font-semibold text-[#181A1F]"
               >
                 spcreative.in
+              </a>{" "}
+              and{" "}
+              <a
+                href="https://exam-portal-hazel-sigma.vercel.app"
+                target="_blank"
+                rel="noreferrer"
+                className="underline decoration-[#4EC6E8] decoration-2 font-semibold text-[#181A1F]"
+              >
+                Exam Portal
               </a>
               .
             </p>
