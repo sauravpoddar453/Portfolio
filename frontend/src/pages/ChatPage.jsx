@@ -15,8 +15,6 @@ import {
   ArrowDownRight,
   ArrowUpRight,
   BarChart3,
-  ChevronLeft,
-  ChevronRight,
   MessageSquareText,
   Mic,
   MicOff,
@@ -396,66 +394,6 @@ function splitSpeechChunks(text) {
   if (!first || !rest) return [clean];
   return [first, rest];
 }
-
-const PROMPT_CATEGORIES = [
-  {
-    id: "about",
-    label: "About Saurav",
-    prompts: [
-      { text: "Who are you and what is your name?" },
-      { text: "Introduce Saurav Poddar in brief" },
-      { text: "Saurav ke baare mein Hinglish mein batao" },
-      { text: "Where is Saurav based and is he open to roles?" }
-    ]
-  },
-  {
-    id: "ai_projects",
-    label: "AI & ML Projects",
-    prompts: [
-      { text: "Show all of Saurav's featured projects" },
-      { text: "Tell me about the ERP Chatbot using Local LLMs" },
-      { text: "Explain the YOLO Defect Detection System (95% accuracy)" },
-      { text: "Explain the Brain Tumor 4-Class CNN project (93.6% accuracy)" }
-    ]
-  },
-  {
-    id: "fullstack",
-    label: "Full-Stack & Web",
-    prompts: [
-      { text: "Tell me about the BEU Results Portal (spcreative.in)" },
-      { text: "What did Saurav build at NIELIT Patna?" },
-      { text: "What backend and database technologies does he use?" }
-    ]
-  },
-  {
-    id: "skills",
-    label: "Skills & Stack",
-    prompts: [
-      { text: "List all technical skills of Saurav Poddar" },
-      { text: "What Generative AI & RAG tools does Saurav know?" },
-      { text: "What ML & Computer Vision frameworks has he worked with?" }
-    ]
-  },
-  {
-    id: "edu_exp",
-    label: "Experience & Edu",
-    prompts: [
-      { text: "Share Saurav's work experience and T&P leadership" },
-      { text: "What is Saurav's B.Tech college and CGPA?" },
-      { text: "Tell me about his LeetCode DSA & Cisco CCNA achievements" }
-    ]
-  },
-  {
-    id: "contact",
-    label: "Contact & Links",
-    prompts: [
-      { text: "How can I contact Saurav Poddar?" },
-      { text: "Share Saurav's GitHub, LinkedIn and LeetCode links" }
-    ]
-  }
-];
-
-const QUICK_PROMPTS = PROMPT_CATEGORIES.flatMap((c) => c.prompts.map((p) => p.text));
 
 function renderInlineBold(text, keyPrefix = "b") {
   const parts = String(text || "").split(/(\*\*[^*]+\*\*)/g);
@@ -866,11 +804,8 @@ export default function ChatPage() {
   const [speakingMsgId, setSpeakingMsgId] = useState(null);
   const [voiceHint, setVoiceHint] = useState("");
   const aiOrbState = listening ? "listening" : sending || preparingVoice ? "thinking" : speakingMsgId ? "speaking" : "idle";
-  const [promptCat, setPromptCat] = useState("all");
-  const [promptOverflow, setPromptOverflow] = useState({ left: false, right: false });
   const bottomRef = useRef(null);
   const inputRef = useRef(null);
-  const promptScrollRef = useRef(null);
   const recognitionRef = useRef(null);
   const voiceActiveRef = useRef(false);
   const continuousLoopRef = useRef(true);
@@ -907,58 +842,6 @@ export default function ChatPage() {
   useEffect(() => {
     voiceLangRef.current = voiceLang;
   }, [voiceLang]);
-
-  const visiblePromptCategories = React.useMemo(
-    () =>
-      PROMPT_CATEGORIES.map((c) => ({
-        ...c,
-        prompts: c.prompts.map((p) => p.text)
-      })),
-    []
-  );
-
-  const visibleQuickPrompts = React.useMemo(
-    () => visiblePromptCategories.flatMap((c) => c.prompts),
-    [visiblePromptCategories]
-  );
-
-  const syncPromptOverflow = useCallback(() => {
-    const el = promptScrollRef.current;
-    if (!el) return;
-    const maxScroll = Math.max(0, el.scrollWidth - el.clientWidth);
-    setPromptOverflow({
-      left: el.scrollLeft > 4,
-      right: maxScroll - el.scrollLeft > 4
-    });
-  }, []);
-
-  useEffect(() => {
-    const el = promptScrollRef.current;
-    if (el) {
-      el.scrollLeft = 0;
-    }
-    const raf = window.requestAnimationFrame(syncPromptOverflow);
-    const onWheel = (e) => {
-      if (!el || el.scrollWidth <= el.clientWidth) return;
-      if (Math.abs(e.deltaY) > Math.abs(e.deltaX)) {
-        el.scrollLeft += e.deltaY;
-        e.preventDefault();
-      }
-    };
-    el?.addEventListener("wheel", onWheel, { passive: false });
-    window.addEventListener("resize", syncPromptOverflow);
-    return () => {
-      window.cancelAnimationFrame(raf);
-      el?.removeEventListener("wheel", onWheel);
-      window.removeEventListener("resize", syncPromptOverflow);
-    };
-  }, [promptCat, visibleQuickPrompts, syncPromptOverflow]);
-
-  const scrollPromptsBy = useCallback((delta) => {
-    const el = promptScrollRef.current;
-    if (!el) return;
-    el.scrollBy({ left: delta, behavior: "smooth" });
-  }, []);
 
   useEffect(() => {
     if (!ttsSupported) return;
@@ -2131,82 +2014,6 @@ export default function ChatPage() {
           </div>
         )}
         <div ref={bottomRef} />
-        </div>
-      </div>
-
-      {/* Category Filter + Horizontally Scrollable Quick Prompt Chips */}
-      <div className="bg-white border-t border-slate-100">
-        <div className="px-3 pt-2 pb-1 flex items-center gap-1.5 overflow-x-auto no-scrollbar">
-          <button
-            type="button"
-            onClick={() => setPromptCat("all")}
-            className={`shrink-0 px-2.5 py-0.5 rounded-full text-[11px] font-semibold transition ${
-              promptCat === "all"
-                ? theme.navActiveClass
-                : "bg-slate-100 text-slate-600 hover:bg-slate-200"
-            }`}
-          >
-            All ({visibleQuickPrompts.length})
-          </button>
-          {visiblePromptCategories.map((cat) => (
-            <button
-              key={cat.id}
-              type="button"
-              onClick={() => setPromptCat(cat.id)}
-              className={`shrink-0 px-2.5 py-0.5 rounded-full text-[11px] font-semibold transition ${
-                promptCat === cat.id
-                  ? theme.pillActiveClass
-                  : "bg-slate-100 text-slate-600 hover:bg-slate-200"
-              }`}
-            >
-              {cat.label}
-            </button>
-          ))}
-        </div>
-
-        <div className="px-3 pt-1 pb-1.5 flex items-center gap-1.5">
-          {promptOverflow.left && (
-            <button
-              type="button"
-              onClick={() => scrollPromptsBy(-260)}
-              aria-label="Scroll prompts left"
-              title="Scroll left"
-              className="shrink-0 w-7 h-7 rounded-full border border-slate-200 bg-slate-50 hover:bg-slate-100 text-slate-600 flex items-center justify-center shadow-xs transition mb-1.5"
-            >
-              <ChevronLeft className="w-4 h-4" />
-            </button>
-          )}
-          <div
-            ref={promptScrollRef}
-            onScroll={syncPromptOverflow}
-            className="flex-1 min-w-0 flex items-center gap-2 overflow-x-auto pb-1.5 no-scrollbar"
-          >
-            {(promptCat === "all"
-              ? visibleQuickPrompts
-              : visiblePromptCategories.find((c) => c.id === promptCat)?.prompts || visibleQuickPrompts
-            ).map((qp) => (
-              <button
-                key={qp}
-                type="button"
-                disabled={sending}
-                onClick={() => sendQuestion(qp)}
-                className="shrink-0 px-3 py-1.5 rounded-full border text-xs font-medium transition active:scale-95 erp-prompt-pill"
-              >
-                {qp}
-              </button>
-            ))}
-          </div>
-          {promptOverflow.right && (
-            <button
-              type="button"
-              onClick={() => scrollPromptsBy(260)}
-              aria-label="Scroll prompts right"
-              title="Scroll right"
-              className="shrink-0 w-7 h-7 rounded-full border border-slate-200 bg-slate-50 hover:bg-slate-100 text-slate-600 flex items-center justify-center shadow-xs transition mb-1.5"
-            >
-              <ChevronRight className="w-4 h-4" />
-            </button>
-          )}
         </div>
       </div>
 
