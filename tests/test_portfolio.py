@@ -12,6 +12,7 @@ PROJECT_ROOT = Path(__file__).resolve().parent.parent
 if str(PROJECT_ROOT) not in sys.path:
     sys.path.insert(0, str(PROJECT_ROOT))
 
+from api.index import app as vercel_app
 from backend.main import create_app
 
 
@@ -113,3 +114,26 @@ def test_public_portfolio_and_chat_endpoints() -> None:
         )
         assert contact_res.status_code == 200
         assert contact_res.json()["status"] == "received"
+
+
+def test_vercel_api_entrypoint() -> None:
+    client = TestClient(vercel_app)
+
+    assert client.get("/health").json()["status"] == "ok"
+    port = client.get("/api/portfolio").json()
+    assert len(port["projects"]) == 5
+
+    chat_res = client.post("/api/chat", json={"question": "Tell me about Online Examination Portal"})
+    assert chat_res.status_code == 200
+    assert "exam-portal-hazel-sigma.vercel.app" in chat_res.json()["answer"]
+
+    contact_res = client.post(
+        "/api/contact",
+        json={
+            "name": "Vercel Test",
+            "email": "vercel@example.com",
+            "message": "Testing serverless contact endpoint.",
+        },
+    )
+    assert contact_res.status_code == 200
+    assert contact_res.json()["status"] == "received"
